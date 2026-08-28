@@ -1,0 +1,21 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-brand-sidebar: #1b3d4b;
+  --color-brand-bg: #dbe9f1;
+  --color-brand-main: #eef4f8;
+  --color-brand-active-text: #1b3d4b;
+  --color-brand-active-bg: #ffffff;
+  --color-brand-text: #334e5a;
+  --color-brand-primary: #1b3d4b;
+  --color-brand-secondary: #568092;
+  --color-brand-accent: #f2d9d3;
+}
+
+html, body {
+  font-family: 'Outfit', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #dbe9f1;
+}

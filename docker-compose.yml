@@ -1,0 +1,52 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: hallowbricks-db
+    restart: always
+    environment:
+      MYSQL_DATABASE: hallowbricks
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: hallowbricks
+      MYSQL_PASSWORD: hallowbricks
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uhallowbricks -phallowbricks"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: hallowbricks-backend
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_URL=jdbc:mysql://db:3306/hallowbricks?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - DB_USERNAME=hallowbricks
+      - DB_PASSWORD=hallowbricks
+      - JWT_SECRET=407f342f1cf59f518aa0837b2d56a296e857431e569941a31dc173e34b150cb8
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:8080/actuator/health 2>/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  frontend:
+    build: "./MukilSanthana Hallow Bricks"
+    container_name: hallowbricks-frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  mysql-data:
