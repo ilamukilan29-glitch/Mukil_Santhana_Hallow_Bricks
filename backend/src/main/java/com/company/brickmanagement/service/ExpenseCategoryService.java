@@ -17,4 +17,8 @@ public class ExpenseCategoryService {
     public List<ExpenseCategory> getActiveCategories() {
         return expenseCategoryRepo.findByActiveTrueOrderByIdAsc();
     }
+
+    public boolean isActiveCategory(String name) {
+        return expenseCategoryRepo.existsByNameAndActiveTrue(name);
+    }
 }

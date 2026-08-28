@@ -208,6 +208,29 @@ export const productionAPI = {
   },
 };
 
+export const recipesAPI = {
+  getAll: async (activeOnly = false) => {
+    const response = await API.get('/recipes', { params: { activeOnly } });
+    return response.data;
+  },
+  calculate: async (productCode, mode, value) => {
+    const response = await API.get(`/recipes/${productCode}/calculate`, { params: { mode, value } });
+    return response.data;
+  },
+  create: async (recipe) => {
+    const response = await API.post('/recipes', recipe);
+    return response.data;
+  },
+  update: async (id, recipe) => {
+    const response = await API.put(`/recipes/${id}`, recipe);
+    return response.data;
+  },
+  setActive: async (id, active) => {
+    const response = await API.patch(`/recipes/${id}/active`, null, { params: { active } });
+    return response.data;
+  }
+};
+
 // =====================================================
 // CUSTOMERS
 // =====================================================

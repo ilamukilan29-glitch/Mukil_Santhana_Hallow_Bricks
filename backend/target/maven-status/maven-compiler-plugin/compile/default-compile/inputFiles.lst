@@ -9,6 +9,7 @@ D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\controller\Pro
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\controller\ProductionController.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\controller\PurchaseController.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\controller\RawMaterialController.java
+D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\controller\RecipeController.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\controller\ReportController.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\controller\SaleController.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\controller\SettingsController.java
@@ -20,11 +21,16 @@ D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\ExpenseReq
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\LoginRequest.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\MaterialUsageRequest.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\ProductionRequest.java
+D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\ProductionResponse.java
+D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\ProductionUsageResponse.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\PurchaseItemRequest.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\PurchaseItemResponse.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\PurchaseRequest.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\PurchaseResponse.java
+D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\RecipeCalculationResponse.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\RecipeLineResponse.java
+D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\RecipeRequest.java
+D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\RecipeResponse.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\SaleItemResponse.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\dto\SaleResponse.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\entity\AuditLog.java
@@ -35,6 +41,7 @@ D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\entity\Expense
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\entity\Product.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\entity\Production.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\entity\ProductionMaterialUsage.java
+D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\entity\ProductionRecipe.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\entity\ProductRecipeLine.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\entity\ProductStockTransaction.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\entity\Purchase.java
@@ -54,6 +61,7 @@ D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\repository\Com
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\repository\CustomerRepo.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\repository\ExpenseCategoryRepo.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\repository\ExpenseRepo.java
+D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\repository\ProductionRecipeRepo.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\repository\ProductionRepo.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\repository\ProductRecipeLineRepo.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\repository\ProductRepo.java
@@ -77,5 +85,6 @@ D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\service\Produc
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\service\ProductService.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\service\PurchaseService.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\service\RawMaterialService.java
+D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\service\RecipeService.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\service\ReportService.java
 D:\HallowBricks\backend\src\main\java\com\company\brickmanagement\service\SaleService.java

@@ -1,7 +1,7 @@
 package com.company.brickmanagement.controller;
 
 import com.company.brickmanagement.dto.ProductionRequest;
-import com.company.brickmanagement.entity.Production;
+import com.company.brickmanagement.dto.ProductionResponse;
 import com.company.brickmanagement.dto.RecipeLineResponse;
 import com.company.brickmanagement.service.ProductionService;
 import jakarta.validation.Valid;
@@ -22,7 +22,7 @@ public class ProductionController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Production>> getAllProduction() {
+    public ResponseEntity<List<ProductionResponse>> getAllProduction() {
         return ResponseEntity.ok(productionService.getAllProduction());
     }
 
@@ -39,7 +39,7 @@ public class ProductionController {
     }
 
     @PostMapping
-    public ResponseEntity<Production> createProduction(@Valid @RequestBody ProductionRequest request) {
+    public ResponseEntity<ProductionResponse> createProduction(@Valid @RequestBody ProductionRequest request) {
         return ResponseEntity.ok(productionService.createProduction(request));
     }
 }

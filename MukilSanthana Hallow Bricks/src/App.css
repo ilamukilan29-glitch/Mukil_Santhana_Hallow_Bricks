@@ -433,8 +433,7 @@
 
 .template-sign b {
   display: block;
-  border-top: 1px solid #26221d;
-  padding-top: 5px;
+  padding-top: 2px;
   color: #5c471f;
   font-size: 10px;
   letter-spacing: .1em;

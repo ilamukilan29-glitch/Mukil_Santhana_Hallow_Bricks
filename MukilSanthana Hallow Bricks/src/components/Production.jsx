@@ -13,22 +13,56 @@ import {
 import { CustomChart } from './CustomChart';
 
 export default function Production({ state, updateState, addToast }) {
-  const { products, rawMaterials, productionHistory, rawMaterialHistory, recipeLines = [] } = state;
+  const { products, rawMaterials, productionHistory, rawMaterialHistory, recipeLines = [], recipes = [] } = state;
 
   const [activeSubTab, setActiveSubTab] = useState('dashboard'); // 'dashboard' | 'log' | 'history'
   const [filterProduct, setFilterProduct] = useState('All');
   const [filterPeriod, setFilterPeriod] = useState('All');
 
   // Form states
-  const [prodDate, setProdDate] = useState(new Date().toISOString().split('T')[0]);
+  const [prodDate, setProdDate] = useState(() => {
+    const currentDate = new Date();
+    const year = currentDate.getFullYear();
+    const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+    const day = String(currentDate.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  });
   const [prodProductCode, setProdProductCode] = useState('');
   const [prodQty, setProdQty] = useState('');
+  const [calculationMode, setCalculationMode] = useState('TARGET_BLOCKS');
   const [prodNotes, setProdNotes] = useState('');
 
+  const parseProductionDate = (value) => {
+    const [day, month, year] = String(value || '').split('-').map(Number);
+    return day && month && year ? new Date(year, month - 1, day) : null;
+  };
+
+  const today = new Date();
+  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const weekStart = new Date(todayStart);
+  const dayOfWeek = weekStart.getDay();
+  weekStart.setDate(weekStart.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+  const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+  const yearStart = new Date(today.getFullYear(), 0, 1);
+  const productionTotalSince = (startDate) => productionHistory
+    .filter(entry => {
+      const entryDate = parseProductionDate(entry.date);
+      return entryDate && entryDate >= startDate;
+    })
+    .reduce((sum, entry) => sum + Number(entry.quantity || 0), 0);
+
   // 1. CALCULATE RECIPE REQUIREMENT PREVIEW
+  const selectedMasterRecipe = recipes.find(recipe => recipe.productCode === prodProductCode);
+  const producibleProducts = products.filter(product => recipes.some(recipe => recipe.productCode === product.code && recipe.active));
   const selectedRecipe = recipeLines.filter(line => line.productCode === prodProductCode)
     .reduce((recipe, line) => ({ ...recipe, [line.materialCode]: line.quantityPerUnit }), null);
-  const quantityNum = Number(prodQty) || 0;
+  const inputQuantity = Number(prodQty) || 0;
+  const quantityNum = calculationMode === 'CEMENT_PACKS'
+    ? inputQuantity * Number(selectedMasterRecipe?.blocksPerCementPack || 0)
+    : inputQuantity;
+  const requiredPacks = calculationMode === 'CEMENT_PACKS'
+    ? inputQuantity
+    : selectedMasterRecipe ? quantityNum / Number(selectedMasterRecipe.blocksPerCementPack) : 0;
   const recipeRequirements = selectedRecipe
     ? Object.entries(selectedRecipe).map(([materialCode, quantityPerUnit]) => {
       const material = rawMaterials.find(item => item.code === materialCode);
@@ -44,18 +78,18 @@ export default function Production({ state, updateState, addToast }) {
 
     if (!matchProduct) return false;
 
-    const itemDateParts = item.date.split('-'); // DD-MM-YYYY
-    const itemDate = new Date(`${itemDateParts[2]}-${itemDateParts[1]}-${itemDateParts[0]}`);
+    const itemDate = parseProductionDate(item.date);
+    if (!itemDate) return false;
     const today = new Date();
     const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
 
     if (filterPeriod === 'Today') {
       return itemDate.getTime() === todayStart.getTime();
     } else if (filterPeriod === 'Week') {
-      const diff = today.getDate() - today.getDay() + (today.getDay() === 0 ? -6 : 1);
-      const mon = new Date(today.setDate(diff));
-      mon.setHours(0, 0, 0, 0);
-      return itemDate >= mon;
+      const weekStartDate = new Date(todayStart);
+      const dayOfWeek = weekStartDate.getDay();
+      weekStartDate.setDate(weekStartDate.getDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
+      return itemDate >= weekStartDate;
     } else if (filterPeriod === 'Month') {
       const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
       return itemDate >= startOfMonth;
@@ -67,18 +101,14 @@ export default function Production({ state, updateState, addToast }) {
   });
 
   // 3. STATS CALCULATION
-  const todayStr = new Date().toLocaleDateString('en-GB').replace(/\//g, '-');
+  const todayStr = today.toLocaleDateString('en-GB').replace(/\//g, '-');
 
   // Today's Prod quantity
-  const todayProdQty = productionHistory
-    .filter(p => p.date === todayStr)
-    .reduce((sum, p) => sum + p.quantity, 0);
+  const todayProdQty = productionTotalSince(todayStart);
 
-  // Month's Prod quantity
-  const currentMonthStr = todayStr.substring(3); // MM-YYYY
-  const monthlyProdQty = productionHistory
-    .filter(p => p.date.endsWith(currentMonthStr))
-    .reduce((sum, p) => sum + p.quantity, 0);
+  const weeklyProdQty = productionTotalSince(weekStart);
+  const monthlyProdQty = productionTotalSince(monthStart);
+  const yearlyProdQty = productionTotalSince(yearStart);
 
   // 4. CHART DATA (Grouped by product)
   const getProductDistribution = () => {
@@ -108,7 +138,7 @@ export default function Production({ state, updateState, addToast }) {
       return;
     }
 
-    const qty = Number(prodQty);
+    const qty = Math.round(quantityNum);
     const recipe = selectedRecipe;
     const product = products.find(p => p.code === prodProductCode);
     if (!product) return;
@@ -175,7 +205,9 @@ export default function Production({ state, updateState, addToast }) {
       productCode: prodProductCode,
       productName: product.name,
       quantity: qty,
-      notes: prodNotes || 'Daily production batch'
+      notes: prodNotes || 'Daily production batch',
+      calculationMode,
+      cementPacks: requiredPacks
     };
 
     const saved = await updateState({
@@ -241,7 +273,7 @@ export default function Production({ state, updateState, addToast }) {
       {activeSubTab === 'dashboard' && (
         <div className="min-h-full space-y-6 rounded-2xl bg-[#F3FAFC] p-1 sm:p-2">
           {/* Quick Metrics */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div className="relative overflow-hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
               <div className="absolute left-0 top-0 h-full w-1 bg-[#15566D]" />
               <span className="text-2xs font-semibold text-slate-400 uppercase tracking-wider block pl-1">Today's Production</span>
@@ -251,9 +283,23 @@ export default function Production({ state, updateState, addToast }) {
             </div>
             <div className="relative overflow-hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
               <div className="absolute left-0 top-0 h-full w-1 bg-[#15566D]" />
+              <span className="text-2xs font-semibold text-slate-400 uppercase tracking-wider block pl-1">This Week's Production</span>
+              <span className="text-xl font-extrabold text-[#15566D] mt-2 block pl-1">
+                {weeklyProdQty.toLocaleString()} <span className="text-xs font-semibold text-slate-400">Units</span>
+              </span>
+            </div>
+            <div className="relative overflow-hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+              <div className="absolute left-0 top-0 h-full w-1 bg-[#15566D]" />
               <span className="text-2xs font-semibold text-slate-400 uppercase tracking-wider block pl-1">This Month's Production</span>
               <span className="text-xl font-extrabold text-[#15566D] mt-2 block pl-1">
                 {monthlyProdQty.toLocaleString()} <span className="text-xs font-semibold text-slate-400">Units</span>
+              </span>
+            </div>
+            <div className="relative overflow-hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+              <div className="absolute left-0 top-0 h-full w-1 bg-[#15566D]" />
+              <span className="text-2xs font-semibold text-slate-400 uppercase tracking-wider block pl-1">This Year's Production</span>
+              <span className="text-xl font-extrabold text-[#15566D] mt-2 block pl-1">
+                {yearlyProdQty.toLocaleString()} <span className="text-xs font-semibold text-slate-400">Units</span>
               </span>
             </div>
             <div className="relative overflow-hidden bg-white p-5 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
@@ -314,7 +360,7 @@ export default function Production({ state, updateState, addToast }) {
                     className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#15566D]/10 focus:border-[#15566D] font-semibold"
                   >
                     <option value="">-- Choose Product --</option>
-                    {products.map(p => (
+                    {producibleProducts.map(p => (
                       <option key={p.code} value={p.code}>
                         {p.name} ({p.code})
                       </option>
@@ -325,13 +371,23 @@ export default function Production({ state, updateState, addToast }) {
 
               <div>
                 <label className="block text-2xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                  Quantity (Units Manufactured)
+                  Calculation Mode
+                </label>
+                <select value={calculationMode} onChange={(e) => setCalculationMode(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 font-semibold">
+                  <option value="TARGET_BLOCKS">Target Blocks</option>
+                  <option value="CEMENT_PACKS">Cement Packs</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-2xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  {calculationMode === 'CEMENT_PACKS' ? 'Cement Packs' : 'Target Blocks'}
                 </label>
                 <input
                   type="number"
                   required
                   min="1"
-                  placeholder="e.g. 2000"
+                  placeholder={calculationMode === 'CEMENT_PACKS' ? 'e.g. 15' : 'e.g. 2000'}
                   value={prodQty}
                   onChange={(e) => setProdQty(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#15566D]/10 focus:border-[#15566D] font-bold"
@@ -371,7 +427,7 @@ export default function Production({ state, updateState, addToast }) {
             {prodProductCode && selectedRecipe ? (
               <div className="space-y-4">
                 <p className="text-2xs text-slate-400 leading-normal">
-                  Casting <span className="font-bold text-slate-600">{quantityNum.toLocaleString()} units</span> of this product requires drawing the following inventory:
+                  Casting <span className="font-bold text-slate-600">{quantityNum.toLocaleString()} units</span> requires <span className="font-bold text-slate-600">{requiredPacks.toFixed(4)} cement packs</span>:
                 </p>
 
                 <div className="space-y-3">
@@ -384,7 +440,7 @@ export default function Production({ state, updateState, addToast }) {
                           <span className="text-[10px] text-slate-400">Available: {requirement.material?.stock || 0} {requirement.material?.unit || 'Units'}</span>
                         </div>
                         <div className="text-right">
-                          <span className="font-extrabold block text-slate-800">{requirement.required.toFixed(3)} {requirement.material?.unit || 'Units'}</span>
+                          <span className="font-extrabold block text-slate-800">{requirement.required.toFixed(4)} {requirement.material?.unit || 'Units'}</span>
                           <span className={`text-[10px] font-extrabold ${requirement.hasEnough ? 'text-emerald-500' : 'text-rose-500'}`}>
                             {requirement.hasEnough ? 'In Stock' : 'Insufficient'}
                           </span>
@@ -402,7 +458,7 @@ export default function Production({ state, updateState, addToast }) {
               </div>
             ) : prodProductCode ? (
               <div className="text-center py-12 text-slate-400 text-xs italic">
-                This product has no raw-material recipe. Production will increase product stock only.
+                This product has no active recipe. Configure it in Recipe Management before producing.
               </div>
             ) : (
               <div className="text-center py-12 text-slate-400 text-xs italic">

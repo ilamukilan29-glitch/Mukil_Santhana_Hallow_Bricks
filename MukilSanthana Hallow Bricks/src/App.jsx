@@ -8,6 +8,7 @@ import {
   Layers,
   Package,
   ClipboardList,
+  BookOpen,
   Receipt,
   ShoppingCart,
   DollarSign,
@@ -22,13 +23,14 @@ import {
   Info
 } from 'lucide-react';
 import './App.css';
-import API, { authAPI, productsAPI, rawMaterialsAPI, purchasesAPI, productionAPI, customersAPI, salesAPI, expensesAPI, expenseCategoriesAPI, settingsAPI } from './services/api';
+import API, { authAPI, productsAPI, rawMaterialsAPI, purchasesAPI, productionAPI, recipesAPI, customersAPI, salesAPI, expensesAPI, expenseCategoriesAPI, settingsAPI } from './services/api';
 
 // Import components
 import Dashboard from './components/Dashboard';
 import RawMaterials from './components/RawMaterials';
 import Products from './components/Products';
 import Production from './components/Production';
+import RecipeManagement from './components/RecipeManagement';
 import Billing from './components/Billing';
 import Sales from './components/Sales';
 import Expenses from './components/Expenses';
@@ -43,6 +45,7 @@ const EMPTY_DB_STATE = {
   expenses: [],
   expenseCategories: [],
   recipeLines: [],
+  recipes: [],
   productionHistory: [],
   rawMaterialHistory: [],
   customers: [],
@@ -133,7 +136,7 @@ function App() {
         salesAPI.getAll(),
         expensesAPI.getAll(),
         expenseCategoriesAPI.getAll(),
-        productionAPI.getRecipes(),
+        recipesAPI.getAll(true),
         productionAPI.getAll(),
         customersAPI.getAll(),
         purchasesAPI.getAll(),
@@ -147,7 +150,7 @@ function App() {
       const exp = getResult(3, []);
       const expenseCategories = getResult(4, []);
       const recipeLines = getResult(5, []);
-      const prodHist = getResult(6, []);
+      const prodHist = getResult(6, dbState.productionHistory);
       const cust = getResult(7, []);
       const purchases = getResult(8, []);
       const coSettings = getResult(9, {});
@@ -220,20 +223,37 @@ function App() {
         color: category.color
       }));
 
-      const mappedRecipeLines = recipeLines.map(line => ({
-        productCode: line.productCode,
-        materialCode: line.materialCode,
-        quantityPerUnit: Number(line.quantityPerUnit)
-      }));
+      const mappedRecipeLines = recipeLines.flatMap(recipe => {
+        const blocks = Number(recipe.blocksPerCementPack);
+        const packs = Number(recipe.cementQuantityPerPack);
+        return [
+          { productCode: recipe.productCode, materialCode: 'cement', quantityPerUnit: packs / blocks },
+          { productCode: recipe.productCode, materialCode: 'chips', quantityPerUnit: Number(recipe.stoneChipsPerPack) / blocks },
+          { productCode: recipe.productCode, materialCode: 'dust', quantityPerUnit: Number(recipe.stoneDustPerPack) / blocks }
+        ];
+      });
 
       const mappedProduction = prodHist.map(pr => ({
         id: pr.id,
         date: formatApiDate(pr.date),
-        productCode: pr.product?.productCode,
-        productName: pr.product?.name,
+        productCode: pr.productCode || pr.product?.productCode,
+        productName: pr.productName || pr.product?.name,
         quantity: pr.quantity,
         notes: pr.notes
       }));
+
+      const productionUsageHistory = prodHist.flatMap(pr =>
+        (pr.usages || []).map((usage, index) => ({
+          id: `TR-${pr.id}-${index + 1}`,
+          date: formatApiDate(pr.date),
+          materialCode: usage.materialCode,
+          materialName: usage.materialName,
+          type: 'Production Usage',
+          qty: Number(usage.quantity),
+          unit: usage.unit,
+          reference: pr.id
+        }))
+      );
 
       const mappedCustomers = cust.map(c => {
         const custSales = mappedSales.filter(s => s.customerName.toLowerCase() === c.name.toLowerCase() && s.status !== 'Void');
@@ -268,8 +288,9 @@ function App() {
         expenses: mappedExpenses,
         expenseCategories: mappedExpenseCategories,
         recipeLines: mappedRecipeLines,
+        recipes: recipeLines,
         productionHistory: mappedProduction,
-        rawMaterialHistory: mappedRawHistory,
+        rawMaterialHistory: [...productionUsageHistory, ...mappedRawHistory],
         customers: mappedCustomers,
         settings: {
           companyName: coSettings.companyName,
@@ -318,6 +339,7 @@ function App() {
           transportCharge: Number(addedSale.transportCharge)
         });
         addToast('Invoice saved successfully to database!', 'success');
+        setDbState(prev => ({ ...prev, ...newFields }));
         await loadData();
         return true;
       } catch (err) {
@@ -358,10 +380,13 @@ function App() {
           date: toApiDate(addedProd.date),
           productCode: addedProd.productCode,
           quantity: Number(addedProd.quantity),
+          calculationMode: addedProd.calculationMode || 'TARGET_BLOCKS',
+          cementPacks: addedProd.cementPacks ? Number(addedProd.cementPacks) : null,
           notes: addedProd.notes,
           usages: usagesList
         });
         addToast('Production logged successfully to database!', 'success');
+        setDbState(prev => ({ ...prev, ...newFields }));
         await loadData();
         return true;
       } catch (err) {
@@ -586,6 +611,7 @@ function App() {
     { name: 'Raw Materials', icon: Layers },
     { name: 'Products', icon: Package },
     { name: 'Production', icon: ClipboardList },
+    { name: 'Recipes', icon: BookOpen },
     { name: 'Billing', icon: ShoppingCart },
     { name: 'Sales', icon: Receipt },
     { name: 'Expenses', icon: DollarSign },
@@ -877,6 +903,9 @@ function App() {
               updateState={updateDbState}
               addToast={addToast}
             />
+          )}
+          {activeTab === 'Recipes' && (
+            <RecipeManagement products={dbState.products} addToast={addToast} />
           )}
           {activeTab === 'Billing' && (
             <Billing

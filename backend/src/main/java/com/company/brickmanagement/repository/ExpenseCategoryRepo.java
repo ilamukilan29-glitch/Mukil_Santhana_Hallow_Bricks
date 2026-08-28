@@ -7,4 +7,6 @@ import java.util.List;
 
 public interface ExpenseCategoryRepo extends JpaRepository<ExpenseCategory, Long> {
     List<ExpenseCategory> findByActiveTrueOrderByIdAsc();
+
+    boolean existsByNameAndActiveTrue(String name);
 }
