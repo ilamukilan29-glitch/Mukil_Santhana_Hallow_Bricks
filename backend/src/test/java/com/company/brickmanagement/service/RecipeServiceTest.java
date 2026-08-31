@@ -1,9 +1,12 @@
 package com.company.brickmanagement.service;
 
+import com.company.brickmanagement.dto.RecipeRequest;
 import com.company.brickmanagement.entity.Product;
 import com.company.brickmanagement.entity.ProductionRecipe;
 import com.company.brickmanagement.repository.ProductRepo;
 import com.company.brickmanagement.repository.ProductionRecipeRepo;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -58,6 +61,23 @@ class RecipeServiceTest {
                 result.getCementPacks().setScale(6, RoundingMode.HALF_UP).compareTo(new BigDecimal("22.727273")));
         assertEquals(0, result.getStoneChips().setScale(6, RoundingMode.HALF_UP).compareTo(new BigDecimal("4.545455")));
         assertEquals(0, result.getStoneDust().setScale(6, RoundingMode.HALF_UP).compareTo(new BigDecimal("2.272727")));
+    }
+
+    @Test
+    void acceptsZeroRawMaterialValuesWhenSavingRecipe() {
+        Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+        RecipeRequest request = new RecipeRequest();
+        request.setProductCode("WR-3");
+        request.setBlocksPerCementPack(new BigDecimal("1"));
+        request.setCementQuantityPerPack(BigDecimal.ZERO);
+        request.setCementUnit("Units");
+        request.setStoneChipsPerPack(BigDecimal.ZERO);
+        request.setStoneChipsUnit("Units");
+        request.setStoneDustPerPack(BigDecimal.ZERO);
+        request.setStoneDustUnit("Units");
+        request.setActive(true);
+
+        assertTrue(validator.validate(request).isEmpty());
     }
 
     @Test

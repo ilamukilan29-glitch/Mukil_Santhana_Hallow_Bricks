@@ -122,6 +122,12 @@ function App() {
     return day && month && year ? `${day}-${month}-${year}` : value;
   };
 
+  const requiresRecipeForProduct = (productCode, category) => {
+    const code = String(productCode || '').trim();
+    const normalizedCategory = String(category || '').trim();
+    return code === 'SB-4' || code === 'SB-6' || code === 'SB-8' || normalizedCategory === 'SOLID BLOCKS';
+  };
+
   const toApiDate = (value) => {
     const [day, month, year] = String(value || '').split('-');
     return year && month && day ? `${year}-${month}-${day}` : value;
@@ -372,8 +378,13 @@ function App() {
     // 3. If it adds a production run
     if (newFields.productionHistory && newFields.productionHistory.length > dbState.productionHistory.length) {
       const addedProd = newFields.productionHistory[0];
+      const sourceProduct = dbState.products.find(product => product.code === addedProd.productCode)
+        || (newFields.products || []).find(product => product.code === addedProd.productCode);
+
       try {
-        const estimate = await productionAPI.getRecipeEstimate(addedProd.productCode, addedProd.quantity);
+        const estimate = requiresRecipeForProduct(addedProd.productCode, sourceProduct?.category)
+          ? await productionAPI.getRecipeEstimate(addedProd.productCode, addedProd.quantity)
+          : {};
         const usagesList = Object.keys(estimate).map(k => ({ materialCode: k, quantity: estimate[k] }));
 
         await productionAPI.create({

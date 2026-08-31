@@ -26,6 +26,19 @@ public class ProductionService {
 
         private final ProductionRecipeRepo productionRecipeRepo;
 
+        private boolean requiresRecipe(Product product) {
+                if (product == null || product.getCategory() == null) {
+                        return false;
+                }
+                String category = product.getCategory().trim();
+                if ("SOLID BLOCKS".equalsIgnoreCase(category)) {
+                        return true;
+                }
+                return product.getProductCode() != null
+                                && (product.getProductCode().startsWith("SB-")
+                                                || product.getProductCode().startsWith("SB"));
+        }
+
         public ProductionService(ProductionRepo productionRepo, ProductRepo productRepo,
                         RawMaterialRepo rawMaterialRepo, RawMaterialTransactionRepo materialTransactionRepo,
                         ProductStockTransactionRepo productStockTransactionRepo, ProductRecipeLineRepo recipeLineRepo,
@@ -54,10 +67,19 @@ public class ProductionService {
         @Transactional(readOnly = true)
         public Map<String, BigDecimal> getRecipeEstimate(String productCode, Integer quantity) {
                 Map<String, BigDecimal> estimate = new HashMap<>();
+                Product product = productRepo.findByProductCode(productCode).orElse(null);
+                if (product == null || !requiresRecipe(product)) {
+                        return estimate;
+                }
+
                 ProductionRecipe recipe = productionRecipeRepo.findByProductProductCode(productCode)
                                 .filter(ProductionRecipe::isActive)
-                                .orElseThrow(() -> new ResourceNotFoundException(
-                                                "No active recipe is configured for product " + productCode));
+                                .orElse(null);
+
+                if (recipe == null) {
+                        return estimate;
+                }
+
                 BigDecimal packs = BigDecimal.valueOf(quantity).divide(recipe.getBlocksPerCementPack(), 12,
                                 java.math.RoundingMode.HALF_UP);
                 estimate.put("cement", packs.multiply(recipe.getCementQuantityPerPack()));
@@ -96,68 +118,78 @@ public class ProductionService {
                                 .notes(request.getNotes())
                                 .build();
 
-                // Save Production record first
                 Production savedProd = productionRepo.save(production);
+                savedProd.setQuantity(request.getQuantity());
 
-                ProductionRecipe recipeMaster = productionRecipeRepo.findByProductProductCode(product.getProductCode())
-                                .filter(ProductionRecipe::isActive)
-                                .orElseThrow(() -> new IllegalArgumentException(
-                                                "No active recipe is configured for product "
-                                                                + product.getProductCode()));
-                BigDecimal outputQuantity = "CEMENT_PACKS".equalsIgnoreCase(request.getCalculationMode())
-                                ? recipeMaster.getBlocksPerCementPack().multiply(request.getCementPacks())
-                                : BigDecimal.valueOf(request.getQuantity());
-                int confirmedQuantity;
-                try {
-                        confirmedQuantity = outputQuantity.setScale(0, java.math.RoundingMode.UNNECESSARY)
-                                        .intValueExact();
-                } catch (ArithmeticException exception) {
-                        throw new IllegalArgumentException("Cement packs must produce a whole number of blocks");
+                boolean recipeRequired = requiresRecipe(product);
+                ProductionRecipe recipeMaster = recipeRequired
+                                ? productionRecipeRepo.findByProductProductCode(product.getProductCode())
+                                                .filter(ProductionRecipe::isActive)
+                                                .orElse(null)
+                                : null;
+
+                if (recipeRequired && recipeMaster == null) {
+                        throw new IllegalArgumentException(
+                                        "No active recipe is configured for product " + product.getProductCode());
                 }
-                BigDecimal packs = "CEMENT_PACKS".equalsIgnoreCase(request.getCalculationMode())
-                                ? request.getCementPacks()
-                                : outputQuantity.divide(recipeMaster.getBlocksPerCementPack(), 12,
-                                                java.math.RoundingMode.HALF_UP);
-                Map<String, BigDecimal> recipe = Map.of(
-                                "cement", packs.multiply(recipeMaster.getCementQuantityPerPack()),
-                                "chips", packs.multiply(recipeMaster.getStoneChipsPerPack()),
-                                "dust", packs.multiply(recipeMaster.getStoneDustPerPack()));
-                savedProd.setQuantity(confirmedQuantity);
 
-                for (Map.Entry<String, BigDecimal> recipeEntry : recipe.entrySet()) {
-                        String materialCode = recipeEntry.getKey();
-                        BigDecimal usageQuantity = recipeEntry.getValue();
-                        RawMaterial material = rawMaterialRepo.findByCode(materialCode)
-                                        .orElseThrow(() -> new ResourceNotFoundException(
-                                                        "Raw material not found with code: " + materialCode));
-
-                        BigDecimal currentStock = materialTransactionRepo.findByMaterialId(material.getId()).stream()
-                                        .map(RawMaterialTransaction::getQuantity)
-                                        .reduce(BigDecimal.ZERO, BigDecimal::add);
-                        if (currentStock.compareTo(usageQuantity) < 0) {
-                                throw new InsufficientStockException(
-                                                "Insufficient " + material.getName()
-                                                                + " for this production quantity.");
+                if (recipeMaster != null) {
+                        BigDecimal outputQuantity = "CEMENT_PACKS".equalsIgnoreCase(request.getCalculationMode())
+                                        ? recipeMaster.getBlocksPerCementPack().multiply(request.getCementPacks())
+                                        : BigDecimal.valueOf(request.getQuantity());
+                        int confirmedQuantity;
+                        try {
+                                confirmedQuantity = outputQuantity.setScale(0, java.math.RoundingMode.UNNECESSARY)
+                                                .intValueExact();
+                        } catch (ArithmeticException exception) {
+                                throw new IllegalArgumentException(
+                                                "Cement packs must produce a whole number of blocks");
                         }
+                        BigDecimal packs = "CEMENT_PACKS".equalsIgnoreCase(request.getCalculationMode())
+                                        ? request.getCementPacks()
+                                        : outputQuantity.divide(recipeMaster.getBlocksPerCementPack(), 12,
+                                                        java.math.RoundingMode.HALF_UP);
+                        Map<String, BigDecimal> recipe = Map.of(
+                                        "cement", packs.multiply(recipeMaster.getCementQuantityPerPack()),
+                                        "chips", packs.multiply(recipeMaster.getStoneChipsPerPack()),
+                                        "dust", packs.multiply(recipeMaster.getStoneDustPerPack()));
+                        savedProd.setQuantity(confirmedQuantity);
 
-                        ProductionMaterialUsage usage = ProductionMaterialUsage.builder()
-                                        .production(savedProd)
-                                        .material(material)
-                                        .quantity(usageQuantity)
-                                        .build();
-                        savedProd.getUsages().add(usage);
+                        for (Map.Entry<String, BigDecimal> recipeEntry : recipe.entrySet()) {
+                                String materialCode = recipeEntry.getKey();
+                                BigDecimal usageQuantity = recipeEntry.getValue();
+                                RawMaterial material = rawMaterialRepo.findByCode(materialCode)
+                                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                                "Raw material not found with code: " + materialCode));
 
-                        materialTransactionRepo.save(RawMaterialTransaction.builder()
-                                        .material(material)
-                                        .transactionType("PRODUCTION_USAGE")
-                                        .quantity(usageQuantity.negate())
-                                        .reference(batchId)
-                                        .date(savedProd.getDate())
-                                        .notes("Consumed in batch " + batchId)
-                                        .build());
+                                BigDecimal currentStock = materialTransactionRepo.findByMaterialId(material.getId())
+                                                .stream()
+                                                .map(RawMaterialTransaction::getQuantity)
+                                                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                                if (currentStock.compareTo(usageQuantity) < 0) {
+                                        throw new InsufficientStockException(
+                                                        "Insufficient " + material.getName()
+                                                                        + " for this production quantity.");
+                                }
+
+                                ProductionMaterialUsage usage = ProductionMaterialUsage.builder()
+                                                .production(savedProd)
+                                                .material(material)
+                                                .quantity(usageQuantity)
+                                                .build();
+                                savedProd.getUsages().add(usage);
+
+                                materialTransactionRepo.save(RawMaterialTransaction.builder()
+                                                .material(material)
+                                                .transactionType("PRODUCTION_USAGE")
+                                                .quantity(usageQuantity.negate())
+                                                .reference(batchId)
+                                                .date(savedProd.getDate())
+                                                .notes("Consumed in batch " + batchId)
+                                                .build());
+                        }
                 }
 
-                // Add Product incoming transaction (represented as positive)
                 productStockTransactionRepo.save(ProductStockTransaction.builder()
                                 .product(product)
                                 .transactionType("PRODUCTION")

@@ -16,7 +16,7 @@ public class RecipeRequest {
     private BigDecimal blocksPerCementPack;
 
     @NotNull
-    @DecimalMin(value = "0.000001")
+    @DecimalMin(value = "0.0", inclusive = true)
     private BigDecimal cementQuantityPerPack;
 
     @NotBlank

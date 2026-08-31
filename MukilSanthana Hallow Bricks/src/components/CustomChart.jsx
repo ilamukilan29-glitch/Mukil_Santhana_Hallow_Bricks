@@ -61,7 +61,7 @@ export const CustomChart = ({ type = 'line', data = [], height = 240 }) => {
       const radius = 60;
       const cx = 80;
       const cy = 80;
-      
+
       // Calculate mid angle for tooltips or offsets
       const midAngle = startAngle + angle / 2;
       const isHovered = hoveredIdx === idx;
@@ -132,9 +132,8 @@ export const CustomChart = ({ type = 'line', data = [], height = 240 }) => {
           {slices.map((slice, idx) => (
             <div
               key={idx}
-              className={`flex items-center gap-3 p-1.5 rounded-lg transition-colors cursor-pointer ${
-                hoveredIdx === idx ? 'bg-[#E6F4F7]' : 'hover:bg-[#F5FAFC]'
-              }`}
+              className={`flex items-center gap-3 p-1.5 rounded-lg transition-colors cursor-pointer ${hoveredIdx === idx ? 'bg-[#E6F4F7]' : 'hover:bg-[#F5FAFC]'
+                }`}
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}
             >
@@ -156,20 +155,22 @@ export const CustomChart = ({ type = 'line', data = [], height = 240 }) => {
   }
 
   // 2. LINE OR BAR CHART RENDERER
-  const padding = { top: 20, right: 20, bottom: 35, left: 55 };
+  const padding = { top: 18, right: 20, bottom: 40, left: 56 };
   const chartWidth = 500;
   const chartHeight = height;
 
-  const maxVal = Math.max(...data.map(d => d.value), 100);
+  const safeValues = data.map(d => Number(d.value) || 0);
+  const maxVal = Math.max(...safeValues, 100);
   const roundedMax = Math.ceil(maxVal / 100) * 100;
-  
+
   const getX = (index) => {
-    const spacing = (chartWidth - padding.left - padding.right) / Math.max(data.length - 1, 1);
-    return padding.left + index * spacing;
+    const slotWidth = (chartWidth - padding.left - padding.right) / Math.max(data.length, 1);
+    return padding.left + slotWidth * index + slotWidth / 2;
   };
 
   const getY = (value) => {
     const usableHeight = chartHeight - padding.top - padding.bottom;
+    if (roundedMax <= 0) return chartHeight - padding.bottom;
     return chartHeight - padding.bottom - (value / roundedMax) * usableHeight;
   };
 
@@ -217,8 +218,12 @@ export const CustomChart = ({ type = 'line', data = [], height = 240 }) => {
       >
         <defs>
           <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#15566D" stopOpacity="0.18" />
-            <stop offset="100%" stopColor="#15566D" stopOpacity="0.0" />
+            <stop offset="0%" stopColor="#15566D" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#15566D" stopOpacity="0.04" />
+          </linearGradient>
+          <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#2b7b93" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="#15566D" stopOpacity="0.98" />
           </linearGradient>
         </defs>
 
@@ -275,9 +280,10 @@ export const CustomChart = ({ type = 'line', data = [], height = 240 }) => {
               d={linePath}
               fill="none"
               stroke="#15566D"
-              strokeWidth="2.5"
+              strokeWidth="3"
               strokeLinecap="round"
-              className="transition-all duration-300"
+              strokeLinejoin="round"
+              className="transition-all duration-300 drop-shadow-sm"
             />
 
             {/* Interactive Nodes */}
@@ -318,10 +324,10 @@ export const CustomChart = ({ type = 'line', data = [], height = 240 }) => {
             {data.map((d, i) => {
               const x = getX(i);
               const y = getY(d.value);
-              const barWidth = Math.max(14, 180 / data.length);
+              const slotWidth = (chartWidth - padding.left - padding.right) / Math.max(data.length, 1);
+              const barWidth = Math.min(Math.max(18, slotWidth * 0.62), 44);
               const isHovered = hoveredIdx === i;
-              
-              // Calculate rect bounds
+
               const rx = x - barWidth / 2;
               const ry = y;
               const rWidth = barWidth;
@@ -339,9 +345,9 @@ export const CustomChart = ({ type = 'line', data = [], height = 240 }) => {
                     y={ry}
                     width={rWidth}
                     height={rHeight}
-                    fill={isHovered ? '#0F4558' : (d.color || '#15566D')}
-                    rx={Math.min(rWidth / 2, 4)}
-                    className="transition-all duration-150"
+                    fill={isHovered ? '#0F4558' : 'url(#barGradient)'}
+                    rx={Math.min(rWidth / 2, 6)}
+                    className="transition-all duration-200 shadow-sm"
                   />
                 </g>
               );

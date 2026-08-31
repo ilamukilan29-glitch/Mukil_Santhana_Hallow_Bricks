@@ -17,9 +17,12 @@ export default function Expenses({ state, updateState, addToast }) {
   const [activeSubTab, setActiveSubTab] = useState('dashboard'); // 'dashboard' | 'add' | 'history'
   const [filterCategory, setFilterCategory] = useState('All');
 
+  const allExpenseCategories = [...expenseCategories, { id: 'custom-category', name: 'Custom' }];
+
   // Add Expense form states
   const [expDate, setExpDate] = useState(new Date().toISOString().split('T')[0]);
   const [expCategory, setExpCategory] = useState('');
+  const [customCategoryText, setCustomCategoryText] = useState('');
   const [expAmount, setExpAmount] = useState('');
   const [expDesc, setExpDesc] = useState('');
 
@@ -92,8 +95,10 @@ export default function Expenses({ state, updateState, addToast }) {
   const handleSaveExpense = (e) => {
     e.preventDefault();
 
-    if (!expCategory) {
-      addToast('Please select a category.', 'error');
+    const finalCategory = expCategory === 'custom-category' ? customCategoryText.trim() : expCategory;
+
+    if (!finalCategory) {
+      addToast('Please select or enter a category.', 'error');
       return;
     }
     if (!expAmount || isNaN(expAmount) || Number(expAmount) <= 0) {
@@ -108,9 +113,9 @@ export default function Expenses({ state, updateState, addToast }) {
     const newExpense = {
       id: `EXP-${Math.floor(1000 + Math.random() * 9000)}`,
       date: formattedDate,
-      category: expCategory,
+      category: finalCategory,
       amount: Number(expAmount),
-      description: expDesc || `${expCategory} payment`
+      description: expDesc || `${finalCategory} payment`
     };
 
     updateState({
@@ -119,6 +124,7 @@ export default function Expenses({ state, updateState, addToast }) {
 
     // Reset Form
     setExpCategory('');
+    setCustomCategoryText('');
     setExpAmount('');
     setExpDesc('');
 
@@ -274,15 +280,30 @@ export default function Expenses({ state, updateState, addToast }) {
                   required
                   value={expCategory}
                   onChange={(e) => setExpCategory(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-750 focus:outline-none font-bold"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-100 focus:border-rose-300 font-bold"
                 >
                   <option value="">-- Choose Category --</option>
-                  {expenseCategories.map(category => (
-                    <option key={category.id} value={category.name}>{category.name}</option>
+                  {allExpenseCategories.map(category => (
+                    <option key={category.id} value={category.id === 'custom-category' ? 'custom-category' : category.name}>{category.name}</option>
                   ))}
                 </select>
               </div>
             </div>
+
+            {expCategory === 'custom-category' && (
+              <div>
+                <label className="block text-2xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  Custom Expense Name
+                </label>
+                <input
+                  type="text"
+                  value={customCategoryText}
+                  onChange={(e) => setCustomCategoryText(e.target.value)}
+                  placeholder="e.g. Staff welfare, transport, machine repair"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-100 focus:border-rose-300"
+                />
+              </div>
+            )}
 
             <div>
               <label className="block text-2xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">

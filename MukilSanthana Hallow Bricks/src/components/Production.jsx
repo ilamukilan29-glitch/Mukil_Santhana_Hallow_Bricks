@@ -52,15 +52,28 @@ export default function Production({ state, updateState, addToast }) {
     .reduce((sum, entry) => sum + Number(entry.quantity || 0), 0);
 
   // 1. CALCULATE RECIPE REQUIREMENT PREVIEW
+  const selectedProduct = products.find(product => product.code === prodProductCode);
   const selectedMasterRecipe = recipes.find(recipe => recipe.productCode === prodProductCode);
-  const producibleProducts = products.filter(product => recipes.some(recipe => recipe.productCode === product.code && recipe.active));
+  const solidBlockCodes = ['SB-4', 'SB-6', 'SB-8'];
+  const requiresRecipeForThisProduct = (product) => {
+    if (!product) return false;
+    const category = String(product.category || '').trim();
+    if (solidBlockCodes.includes(product.code) || category === 'SOLID BLOCKS') return true;
+    return false;
+  };
+  const producibleProducts = products.filter(product => {
+    return requiresRecipeForThisProduct(product)
+      ? recipes.some(recipe => recipe.productCode === product.code && recipe.active)
+      : true;
+  });
   const selectedRecipe = recipeLines.filter(line => line.productCode === prodProductCode)
     .reduce((recipe, line) => ({ ...recipe, [line.materialCode]: line.quantityPerUnit }), null);
+  const requiresRecipeBasedProduction = requiresRecipeForThisProduct(selectedProduct) || !!selectedMasterRecipe || !!selectedRecipe;
   const inputQuantity = Number(prodQty) || 0;
-  const quantityNum = calculationMode === 'CEMENT_PACKS'
+  const quantityNum = calculationMode === 'CEMENT_PACKS' && selectedMasterRecipe
     ? inputQuantity * Number(selectedMasterRecipe?.blocksPerCementPack || 0)
     : inputQuantity;
-  const requiredPacks = calculationMode === 'CEMENT_PACKS'
+  const requiredPacks = calculationMode === 'CEMENT_PACKS' && selectedMasterRecipe
     ? inputQuantity
     : selectedMasterRecipe ? quantityNum / Number(selectedMasterRecipe.blocksPerCementPack) : 0;
   const recipeRequirements = selectedRecipe
@@ -70,7 +83,7 @@ export default function Production({ state, updateState, addToast }) {
       return { materialCode, material, required, hasEnough: (material?.stock || 0) >= required };
     })
     : [];
-  const hasEnoughStock = recipeRequirements.every(item => item.hasEnough);
+  const hasEnoughStock = selectedRecipe ? recipeRequirements.every(item => item.hasEnough) : true;
 
   // 2. TIMELINE FILTERING
   const filteredHistory = productionHistory.filter(item => {
@@ -144,12 +157,8 @@ export default function Production({ state, updateState, addToast }) {
     if (!product) return;
 
     // Consumption amounts
-    // Perform check
-    if (!recipe) {
-      addToast('No recipe is configured for this product. Add its recipe before producing.', 'error');
-      return;
-    }
-    if (!hasEnoughStock) {
+    // Recipe-based products require material validation; other products can be recorded without recipe consumption.
+    if (recipe && !hasEnoughStock) {
       addToast('Insufficient raw-material stock for this production quantity.', 'error');
       return;
     }
@@ -424,7 +433,7 @@ export default function Production({ state, updateState, addToast }) {
               <span>Estimated Recipe Consumption</span>
             </h3>
 
-            {prodProductCode && selectedRecipe ? (
+            {prodProductCode && requiresRecipeBasedProduction && selectedRecipe ? (
               <div className="space-y-4">
                 <p className="text-2xs text-slate-400 leading-normal">
                   Casting <span className="font-bold text-slate-600">{quantityNum.toLocaleString()} units</span> requires <span className="font-bold text-slate-600">{requiredPacks.toFixed(4)} cement packs</span>:
@@ -457,12 +466,15 @@ export default function Production({ state, updateState, addToast }) {
                 )}
               </div>
             ) : prodProductCode ? (
-              <div className="text-center py-12 text-slate-400 text-xs italic">
-                This product has no active recipe. Configure it in Recipe Management before producing.
+              <div className="space-y-3 rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-4 text-center">
+                <div className="text-sm font-semibold text-slate-700">Unit-based production</div>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  This product does not use a recipe. Enter the unit count directly and the system will record the production batch without material consumption.
+                </p>
               </div>
             ) : (
               <div className="text-center py-12 text-slate-400 text-xs italic">
-                Choose a product from the selector to view live raw material recipe requirements.
+                Choose a product from the selector to view live manufacturing calculations.
               </div>
             )}
           </div>

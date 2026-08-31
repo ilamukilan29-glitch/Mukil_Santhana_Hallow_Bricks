@@ -50,12 +50,38 @@ export default function RecipeManagement({ products, addToast }) {
     const saveRecipe = async event => {
         event.preventDefault();
         try {
+            const blocksPerCementPack = Number(form.blocksPerCementPack);
+            const cementQuantityPerPack = Number(form.cementQuantityPerPack ?? 0);
+            const stoneChipsPerPack = Number(form.stoneChipsPerPack ?? 0);
+            const stoneDustPerPack = Number(form.stoneDustPerPack ?? 0);
+
+            if (!form.productCode) {
+                addToast('Please select a product for the recipe.', 'error');
+                return;
+            }
+            if (!Number.isFinite(blocksPerCementPack) || blocksPerCementPack <= 0) {
+                addToast('Blocks per pack must be greater than zero.', 'error');
+                return;
+            }
+            if (!Number.isFinite(cementQuantityPerPack) || cementQuantityPerPack < 0) {
+                addToast('Cement quantity must be zero or greater.', 'error');
+                return;
+            }
+            if (!Number.isFinite(stoneChipsPerPack) || stoneChipsPerPack < 0) {
+                addToast('Stone chips must be zero or greater.', 'error');
+                return;
+            }
+            if (!Number.isFinite(stoneDustPerPack) || stoneDustPerPack < 0) {
+                addToast('Stone dust must be zero or greater.', 'error');
+                return;
+            }
+
             const payload = {
                 ...form,
-                blocksPerCementPack: Number(form.blocksPerCementPack),
-                cementQuantityPerPack: Number(form.cementQuantityPerPack),
-                stoneChipsPerPack: Number(form.stoneChipsPerPack),
-                stoneDustPerPack: Number(form.stoneDustPerPack)
+                blocksPerCementPack,
+                cementQuantityPerPack,
+                stoneChipsPerPack,
+                stoneDustPerPack
             };
             if (editingId) await recipesAPI.update(editingId, payload);
             else await recipesAPI.create(payload);
@@ -114,9 +140,9 @@ export default function RecipeManagement({ products, addToast }) {
                 <form onSubmit={saveRecipe} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <label className="text-xs font-bold text-slate-500">Block Type<select required disabled={Boolean(editingId)} value={form.productCode} onChange={e => updateField('productCode', e.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700"><option value="">Select product</option>{products.map(product => <option key={product.code} value={product.code}>{product.name} ({product.code})</option>)}</select></label>
                     <label className="text-xs font-bold text-slate-500">Blocks / Cement Pack<input required min="0.0001" step="0.0001" type="number" value={form.blocksPerCementPack} onChange={e => updateField('blocksPerCementPack', e.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700" /></label>
-                    <label className="text-xs font-bold text-slate-500">Cement / Pack<input required min="0.000001" step="0.000001" type="number" value={form.cementQuantityPerPack} onChange={e => updateField('cementQuantityPerPack', e.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700" /></label>
-                    <label className="text-xs font-bold text-slate-500">Chips / Pack<input required min="0" step="0.000001" type="number" value={form.stoneChipsPerPack} onChange={e => updateField('stoneChipsPerPack', e.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700" /></label>
-                    <label className="text-xs font-bold text-slate-500">Dust / Pack<input required min="0" step="0.000001" type="number" value={form.stoneDustPerPack} onChange={e => updateField('stoneDustPerPack', e.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700" /></label>
+                    <label className="text-xs font-bold text-slate-500">Cement / Pack<input min="0" step="0.000001" type="number" value={form.cementQuantityPerPack} onChange={e => updateField('cementQuantityPerPack', e.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700" /></label>
+                    <label className="text-xs font-bold text-slate-500">Chips / Pack<input min="0" step="0.000001" type="number" value={form.stoneChipsPerPack} onChange={e => updateField('stoneChipsPerPack', e.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700" /></label>
+                    <label className="text-xs font-bold text-slate-500">Dust / Pack<input min="0" step="0.000001" type="number" value={form.stoneDustPerPack} onChange={e => updateField('stoneDustPerPack', e.target.value)} className="mt-1 w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-700" /></label>
                     <div className="sm:col-span-2 lg:col-span-4 flex justify-end"><button type="submit" className="px-4 py-3 bg-brand-primary hover:bg-brand-secondary text-white rounded-xl text-xs font-bold flex items-center gap-2"><Save className="w-4 h-4" /> Save Recipe</button></div>
                 </form>
             </div>}
