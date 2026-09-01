@@ -8,7 +8,8 @@ import {
   History,
   Filter,
   BookOpen,
-  ArrowRight
+  ArrowRight,
+  AlertTriangle
 } from 'lucide-react';
 import { CustomChart } from './CustomChart';
 
@@ -460,8 +461,12 @@ export default function Production({ state, updateState, addToast }) {
                 </div>
 
                 {!hasEnoughStock && quantityNum > 0 && (
-                  <div className="p-3 bg-rose-50 border border-rose-100 rounded-xl text-3xs font-extrabold text-rose-600 uppercase tracking-wide leading-relaxed">
-                    ⚠️ Insufficient inventory stock. Proceeding will trigger material low-stock notices.
+                  <div className="p-4 bg-gradient-to-r from-red-50 to-orange-50 border-l-4 border-red-600 rounded-lg text-3xs font-bold text-red-800 uppercase tracking-widest leading-relaxed shadow-md shadow-red-200/40">
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>CRITICAL WARNING</span>
+                    </div>
+                    <span>Insufficient raw material stock available. Proceeding may deplete inventory below minimum thresholds and trigger low-stock alerts.</span>
                   </div>
                 )}
               </div>

@@ -17,6 +17,9 @@ import {
   Settings as SettingsIcon,
   Search,
   User,
+  Eye,
+  EyeOff,
+  Lock,
   CheckCircle,
   AlertTriangle,
   XCircle,
@@ -55,35 +58,37 @@ const EMPTY_DB_STATE = {
 function Toast({ toast, onRemove }) {
   const styles = {
     success: {
-      wrapper: 'bg-emerald-50 border-emerald-100 text-emerald-900',
-      icon: <CheckCircle className="w-5 h-5 text-emerald-500" />
+      wrapper: 'bg-white border border-emerald-200 text-slate-800 shadow-sm',
+      icon: <CheckCircle className="w-5 h-5 text-emerald-600" />
     },
     error: {
-      wrapper: 'bg-rose-50 border-rose-100 text-rose-900',
-      icon: <XCircle className="w-5 h-5 text-rose-500" />
+      wrapper: 'bg-white border border-red-200 text-slate-800 shadow-sm',
+      icon: <XCircle className="w-5 h-5 text-red-600" />
     },
     warning: {
-      wrapper: 'bg-amber-50 border-amber-100 text-amber-900',
-      icon: <AlertTriangle className="w-5 h-5 text-amber-500" />
+      wrapper: 'bg-white border border-amber-200 text-slate-800 shadow-sm',
+      icon: <AlertTriangle className="w-5 h-5 text-amber-600" />
     },
     info: {
-      wrapper: 'bg-indigo-50 border-indigo-100 text-indigo-900',
-      icon: <Info className="w-5 h-5 text-indigo-500" />
+      wrapper: 'bg-white border border-blue-200 text-slate-800 shadow-sm',
+      icon: <Info className="w-5 h-5 text-blue-600" />
     }
   }[toast.type] || {
-    wrapper: 'bg-white border-slate-200 text-slate-700',
+    wrapper: 'bg-white border border-slate-200 text-slate-800 shadow-sm',
     icon: <Info className="w-5 h-5 text-slate-500" />
   };
 
   return (
-    <div className={`custom-toast p-4 rounded-2xl shadow-xl border flex items-start gap-3 ${styles.wrapper}`}>
+    <div className={`custom-toast p-4 rounded-xl flex items-start gap-3 ${styles.wrapper}`}>
       <div className="shrink-0 mt-0.5">{styles.icon}</div>
-      <span className="text-xs font-semibold leading-normal flex-1">{toast.message}</span>
+      <div className="flex-1">
+        <p className="text-xs font-semibold">{toast.message}</p>
+      </div>
       <button
         type="button"
         onClick={() => onRemove(toast.id)}
         aria-label="Dismiss notification"
-        className="shrink-0 p-0.5 rounded-md opacity-60 hover:opacity-100 transition-opacity"
+        className="shrink-0 p-0.5 opacity-50 hover:opacity-100 transition-opacity"
       >
         <X className="w-4 h-4" />
       </button>
@@ -109,6 +114,9 @@ function App() {
 
   // Dynamic invoice detail router helper
   const [invoiceToView, setInvoiceToView] = useState(null);
+
+  // Logout modal state
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   // Toast System
   const [toasts, setToasts] = useState([]);
@@ -570,9 +578,11 @@ function App() {
 
   // Logout handler
   const handleLogout = async () => {
-    const confirmLogout = window.confirm('Are you sure you want to logout?');
-    if (!confirmLogout) return;
+    setShowLogoutModal(true);
+  };
 
+  const confirmLogout = async () => {
+    setShowLogoutModal(false);
     await authAPI.logout();
     setIsLoggedIn(false);
     setLoginPass('');
@@ -634,7 +644,7 @@ function App() {
   // LOGIN SCREEN
   if (!isLoggedIn) {
     return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4 relative overflow-hidden select-none">
+      <div className="min-h-screen bg-white flex items-center justify-center p-4 relative overflow-hidden select-none">
 
         {/* Login feedback remains visible before the authenticated layout mounts. */}
         <div className="fixed top-4 right-4 z-50 space-y-2.5 max-w-sm w-[calc(100%-2rem)] no-print">
@@ -643,80 +653,87 @@ function App() {
           ))}
         </div>
 
-        {/* Soft background glow circles */}
-        <div className="absolute w-[500px] h-[500px] rounded-full bg-indigo-200/30 -top-40 -left-40 blur-3xl pointer-events-none" />
-        <div className="absolute w-[400px] h-[400px] rounded-full bg-pink-100/30 -bottom-40 -right-40 blur-3xl pointer-events-none" />
-
-        <div className="max-w-md w-full bg-white/85 backdrop-blur-md rounded-3xl border border-slate-100 shadow-2xl p-8 space-y-6 relative z-10">
-
-          {/* Logo Brand Header */}
-          <div className="text-center">
-            <div className="w-14 h-14 bg-[#29525F] text-white rounded-2xl flex items-center justify-center font-black mx-auto shadow-lg shadow-indigo-650/20 text-xl tracking-wider">
-              M
-            </div>
-            <h2 className="text-xl font-extrabold text-slate-800 mt-4 leading-tight">Mukil Santhana Hallow Bricks</h2>
-            <p className="text-2xs text-slate-400 font-bold uppercase tracking-widest mt-1">Management & Billing System</p>
-          </div>
-
-          <form onSubmit={handleLoginSubmit} className="space-y-4">
-            <div>
-              <label className="block text-2xs font-extrabold text-slate-450 uppercase tracking-widest mb-1.5">
-                Username
-              </label>
-              <input
-                type="text"
-                required
-                placeholder="Enter username"
-                value={loginUser}
-                onChange={(e) => setLoginUser(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-medium"
-              />
-            </div>
-
-            <div>
-              <label className="block text-2xs font-extrabold text-slate-455 uppercase tracking-widest mb-1.5">
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  placeholder="Enter password"
-                  value={loginPass}
-                  onChange={(e) => setLoginPass(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3.5 pr-10 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-medium"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 right-0 pr-3.5 flex items-center  text-slate-400 hover:text-slate-650 text-xs font-bold"
-                >
-                  {showPassword ? 'Hide' : 'Show'}
-                </button>
+        <div className="w-full max-w-md relative z-10">
+          <div className="bg-white/70 backdrop-blur-xl rounded-[28px] border border-[#1d4d5b]/10 shadow-[0_18px_45px_rgba(15,23,42,0.08)] p-7 sm:p-8">
+            <div className="text-center mb-7">
+              <div className="flex items-center justify-center mb-4">
+                <div className="w-16 h-16 rounded-full border border-[#1d4d5b]/15 bg-[#1d4d5b]/5 flex items-center justify-center text-[#1d4d5b] text-2xl font-black shadow-[0_10px_20px_rgba(29,77,91,0.08)]">
+                  M
+                </div>
               </div>
+
+              <h1 className="text-3xl font-bold text-[#1d4d5b] tracking-tight">Welcome Back Admin !</h1>
+              <p className="mt-2 text-sm text-slate-600 font-medium">Mukil Santhana Hallow Bricks</p>
             </div>
 
-            <div className="flex items-center justify-between text-2xs font-bold text-slate-500">
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="rounded border-slate-300 text-[#29525F] focus:ring-indigo-550"
-                />
-                <span>Remember me</span>
-              </label>
-            </div>
+            <form onSubmit={handleLoginSubmit} className="space-y-5">
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#1d4d5b]">
+                  Username
+                </label>
+                <div className="relative">
+                  <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#1d4d5b]">
+                    <User className="w-4 h-4" />
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Username"
+                    value={loginUser}
+                    onChange={(e) => setLoginUser(e.target.value)}
+                    className="w-full bg-white/80 border border-[#1d4d5b]/15 rounded-xl py-3 pl-10 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1d4d5b]/10 focus:border-[#1d4d5b]/40 transition-all"
+                  />
+                </div>
+              </div>
 
-            <button
-              type="submit"
-              disabled={isLoggingIn}
-              className="w-full py-4 bg-[#1a3a45] hover:bg-[#152c35] disabled:bg-slate-400 disabled:cursor-wait text-white font-extrabold text-xs rounded-2xl shadow-lg shadow-indigo-650/20 hover:shadow-xl transition-all uppercase tracking-wider mt-2"
-            >
-              {isLoggingIn ? 'Checking credentials...' : 'Log In'}
-            </button>
-          </form>
+              <div className="space-y-2">
+                <label className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#1d4d5b]">
+                  Password
+                </label>
+                <div className="relative">
+                  <span className="absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#1d4d5b]">
+                    <Lock className="w-4 h-4" />
+                  </span>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    placeholder="Password"
+                    value={loginPass}
+                    onChange={(e) => setLoginPass(e.target.value)}
+                    className="w-full bg-white/80 border border-[#1d4d5b]/15 rounded-xl py-3 pl-10 pr-10 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1d4d5b]/10 focus:border-[#1d4d5b]/40 transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-[#1d4d5b] hover:text-[#143b48] transition-colors"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
 
+              <div className="flex items-center justify-between text-sm text-slate-600">
+                <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="h-4 w-4 accent-[#1d4d5b] rounded border-[#1d4d5b]/30"
+                  />
+                  <span>Remember me</span>
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoggingIn}
+                className="w-full py-3.5 bg-[#1d4d5b] hover:bg-[#163d49] disabled:bg-slate-400 disabled:cursor-wait text-white font-semibold text-sm rounded-xl border border-[#1d4d5b] transition-colors"
+              >
+                {isLoggingIn ? 'Checking credentials...' : 'Login'}
+              </button>
+            </form>
+          </div>
         </div>
       </div>
     );
@@ -781,16 +798,8 @@ function App() {
           </nav>
         </div>
 
-        {/* Footer actions / logout */}
-        <div className="p-4 border-t border-white/10">
-          <button
-            onClick={handleLogout}
-            className="w-[92%] mx-auto p-3 rounded-full text-2xs font-bold flex items-center gap-3 text-rose-350 hover:bg-rose-500/10 hover:text-rose-300 transition-all"
-          >
-            <LogOut className="w-4 h-4 shrink-0" />
-            <span>Logout</span>
-          </button>
-        </div>
+        {/* Footer actions */}
+        <div className="p-4 border-t border-white/10" />
       </aside>
 
       {/* Main Panel */}
@@ -830,39 +839,42 @@ function App() {
             <div className="relative">
               <button
                 onClick={() => setShowNotifications(!showNotifications)}
-                className="p-2 rounded-full text-brand-primary hover:bg-white/60 relative transition-all shadow-3xs"
+                className={`p-2 rounded-full transition-all shadow-sm relative ${notifications.length > 0
+                  ? 'bg-red-100 text-red-600 hover:bg-red-200'
+                  : 'text-brand-primary hover:bg-white/60'
+                  }`}
               >
                 <Bell className="w-4 h-4" />
                 {notifications.length > 0 && (
-                  <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500" />
+                  <span className="absolute top-0 right-0 w-2.5 h-2.5 rounded-full bg-red-600 animate-pulse" />
                 )}
               </button>
 
               {/* Notification drop-down panel */}
               {showNotifications && (
-                <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-100 rounded-2xl shadow-xl overflow-hidden z-30">
+                <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-100 rounded-2xl shadow-lg overflow-hidden z-30">
                   <div className="p-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
-                    <span className="text-2xs font-extrabold text-slate-800 uppercase">Alert Notifications</span>
+                    <span className="text-xs font-bold text-slate-700 uppercase">Stock Alerts</span>
                     {notifications.length > 0 && (
-                      <span className="px-2 py-0.5 text-4xs font-bold bg-rose-100 text-rose-700 rounded-full">
-                        {notifications.length} Alerts
+                      <span className="px-2 py-0.5 text-3xs font-bold bg-slate-200 text-slate-700 rounded-md">
+                        {notifications.length}
                       </span>
                     )}
                   </div>
                   <div className="divide-y divide-slate-50 max-h-64 overflow-y-auto text-2xs">
                     {notifications.length > 0 ? (
                       notifications.map(notice => (
-                        <div key={notice.id} className="p-3.5 hover:bg-slate-50 flex gap-2">
+                        <div key={notice.id} className="p-3 hover:bg-slate-50 flex gap-2.5 transition-colors">
                           <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                          <div>
-                            <h4 className="font-bold text-slate-700 leading-tight">{notice.title}</h4>
-                            <p className="text-[10px] text-slate-500 mt-0.5 leading-relaxed">{notice.desc}</p>
+                          <div className="flex-1 min-w-0">
+                            <h4 className="font-semibold text-slate-700 text-xs leading-tight">{notice.title}</h4>
+                            <p className="text-[11px] text-slate-500 mt-0.5 leading-snug">{notice.desc}</p>
                           </div>
                         </div>
                       ))
                     ) : (
-                      <div className="py-8 text-center text-slate-400 italic">
-                        All clear. No notifications.
+                      <div className="py-8 px-4 text-center text-slate-400 text-xs italic">
+                        All clear. No stock alerts.
                       </div>
                     )}
                   </div>
@@ -870,14 +882,21 @@ function App() {
               )}
             </div>
 
-            {/* Profile badge */}
-            <div className="flex items-center gap-2 border-l border-slate-200 pl-4">
+            {/* Profile badge and logout */}
+            <div className="flex items-center gap-3 border-l border-slate-200 pl-4">
               <div className="w-8 h-8 rounded-full bg-brand-primary text-white flex items-center justify-center font-bold text-xs select-none">
                 M
               </div>
               <span className="hidden sm:inline text-2xs font-extrabold text-brand-primary">
                 Muthumari
               </span>
+              <button
+                onClick={handleLogout}
+                className="ml-2 p-2 rounded-full text-brand-primary hover:bg-red-50 transition-all hover:text-red-600 shadow-sm hover:shadow-md"
+                title="Logout"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
             </div>
           </div>
         </header>
@@ -964,6 +983,42 @@ function App() {
           )}
         </main>
       </div>
+
+      {/* Custom Logout Modal */}
+      {showLogoutModal && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white/90 rounded-2xl border border-[#1d4d5b]/10 shadow-[0_18px_45px_rgba(15,23,42,0.12)] p-6 sm:p-7 max-w-sm w-full space-y-5">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-full bg-[#1d4d5b]/10 flex items-center justify-center">
+                <LogOut className="w-5 h-5 text-[#1d4d5b]" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-slate-800">Confirm Logout</h3>
+                <p className="text-sm text-slate-500">Please confirm to continue</p>
+              </div>
+            </div>
+
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Are you sure you want to logout? Your current session will end and you will need to log in again to continue.
+            </p>
+
+            <div className="flex gap-3 pt-3 border-t border-slate-200">
+              <button
+                onClick={() => setShowLogoutModal(false)}
+                className="flex-1 px-4 py-2.5 rounded-xl border border-[#1d4d5b]/20 text-[#1d4d5b] bg-white hover:bg-[#1d4d5b]/5 font-semibold transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmLogout}
+                className="flex-1 px-4 py-2.5 rounded-xl bg-[#1d4d5b] text-white font-semibold hover:bg-[#163d49] transition-colors"
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

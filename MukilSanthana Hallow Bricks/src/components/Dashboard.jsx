@@ -302,42 +302,54 @@ export default function Dashboard({
 
       {/* Low Stock Alerts & Recent Sales grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Alerts panel */}
-        <div className="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex flex-col">
-          <h2 className="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-amber-500" />
-            <span>Low Stock Alerts</span>
-          </h2>
-          <div className="space-y-3 flex-grow overflow-y-auto max-h-[300px]">
+        {/* Alerts panel with glassmorphism */}
+        <div className="bg-white p-6 rounded-2xl border border-[#1d4d5b]/10 shadow-[0_10px_25px_rgba(29,77,91,0.04)] flex flex-col">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-base font-bold text-slate-800 flex items-center gap-2">
+              <div className="w-10 h-10 rounded-full bg-[#1d4d5b]/10 flex items-center justify-center">
+                <AlertTriangle className="w-5 h-5 text-[#1d4d5b]" />
+              </div>
+              <span>Stock Alerts</span>
+            </h2>
+            {lowStockAlerts.length > 0 && (
+              <span className="text-2xs font-bold bg-[#1d4d5b]/10 text-[#1d4d5b] px-2 py-1 rounded-full">
+                {lowStockAlerts.length} Alert{lowStockAlerts.length !== 1 ? 's' : ''}
+              </span>
+            )}
+          </div>
+          <div className="space-y-3 flex-grow overflow-y-auto max-h-[320px]">
             {lowStockAlerts.length > 0 ? (
               lowStockAlerts.map(alert => (
                 <div
                   key={alert.id}
-                  className={`p-3.5 rounded-xl border flex items-center justify-between gap-4 transition-all hover:bg-slate-50 ${alert.severity === 'critical'
-                    ? 'bg-rose-50/40 border-rose-100'
-                    : 'bg-amber-50/40 border-amber-100'
+                  className={`p-4 rounded-xl border flex items-center justify-between gap-4 transition-all ${alert.severity === 'critical'
+                    ? 'bg-[#1d4d5b]/5 border-[#1d4d5b]/15 hover:bg-[#1d4d5b]/10'
+                    : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                     }`}
                 >
                   <div className="min-w-0">
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${alert.severity === 'critical' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700'
+                    <span className={`text-[10px] font-black px-2.5 py-1 rounded-lg uppercase tracking-wider ${alert.severity === 'critical' ? 'bg-[#1d4d5b] text-white' : 'bg-slate-200 text-slate-700'
                       }`}>
                       {alert.type}
                     </span>
-                    <h4 className="text-xs font-bold text-slate-700 mt-1 truncate">{alert.name}</h4>
-                    <p className="text-2xs text-slate-500 mt-0.5">Remaining: <span className="font-semibold text-slate-700">{alert.qty}</span></p>
+                    <h4 className="text-sm font-black text-slate-800 mt-2">{alert.name}</h4>
+                    <p className="text-xs text-slate-600 mt-1 font-semibold">Remaining: <span className="text-[#1d4d5b]">{alert.qty}</span></p>
                   </div>
                   <button
                     onClick={() => onNavigate(alert.tab)}
-                    className="p-2 text-2xs font-semibold bg-white border border-slate-200 rounded-lg hover:border-slate-300 shadow-2xs hover:shadow-xs shrink-0"
+                    className="px-3 py-2 text-xs font-bold bg-[#1d4d5b] text-white rounded-lg hover:bg-[#163d49] transition-colors shrink-0"
                   >
                     View
                   </button>
                 </div>
               ))
             ) : (
-              <div className="flex flex-col items-center justify-center py-12 text-slate-400 text-xs text-center">
-                <Package className="w-8 h-8 text-slate-300 mb-2" />
-                <span>All stocks are above minimum threshold levels.</span>
+              <div className="flex flex-col items-center justify-center py-12 text-slate-400 text-center">
+                <div className="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mb-3">
+                  <Package className="w-8 h-8 text-emerald-600" />
+                </div>
+                <span className="text-sm font-semibold text-slate-700">All stocks are healthy</span>
+                <span className="text-xs text-slate-500 mt-1">No items below threshold levels</span>
               </div>
             )}
           </div>

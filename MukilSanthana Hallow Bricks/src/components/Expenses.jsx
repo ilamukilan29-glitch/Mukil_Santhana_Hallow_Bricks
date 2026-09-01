@@ -17,7 +17,26 @@ export default function Expenses({ state, updateState, addToast }) {
   const [activeSubTab, setActiveSubTab] = useState('dashboard'); // 'dashboard' | 'add' | 'history'
   const [filterCategory, setFilterCategory] = useState('All');
 
-  const allExpenseCategories = [...expenseCategories, { id: 'custom-category', name: 'Custom' }];
+  const defaultExpenseCategories = [
+    { id: 'land-rent', name: 'Land Rent', color: '#1d4d5b' },
+    { id: 'electricity-bill', name: 'Electricity Bill', color: '#1d4d5b' },
+    { id: 'labour-salary', name: 'Labour Salary', color: '#1d4d5b' },
+    { id: 'tea-tips', name: 'Tea Tips', color: '#1d4d5b' }
+  ];
+
+  const normalizedExpenseCategories = [...new Map(
+    [...defaultExpenseCategories, ...expenseCategories].map(category => {
+      const name = String(category?.name || '').trim();
+      if (!name) return null;
+      return [name.toLowerCase(), {
+        id: category?.id || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
+        name,
+        color: category?.color || '#1d4d5b'
+      }];
+    }).filter(Boolean))
+  ].map(([, value]) => value);
+
+  const allExpenseCategories = [...normalizedExpenseCategories, { id: 'custom-category', name: 'Custom' }];
 
   // Add Expense form states
   const [expDate, setExpDate] = useState(new Date().toISOString().split('T')[0]);
@@ -70,7 +89,7 @@ export default function Expenses({ state, updateState, addToast }) {
 
   // 2. CATEGORY BREAKDOWN LIST
   const getCategoryBreakdown = () => {
-    return expenseCategories.map(category => {
+    return normalizedExpenseCategories.map(category => {
       const sum = expenses
         .filter(e => e.category === category.name)
         .reduce((acc, curr) => acc + curr.amount, 0);
@@ -368,7 +387,7 @@ export default function Expenses({ state, updateState, addToast }) {
                 className="bg-slate-50 border border-slate-200 rounded-xl p-2 font-semibold text-slate-700"
               >
                 <option value="All">All Categories</option>
-                {expenseCategories.map(category => (
+                {normalizedExpenseCategories.map(category => (
                   <option key={category.id} value={category.name}>{category.name}</option>
                 ))}
               </select>

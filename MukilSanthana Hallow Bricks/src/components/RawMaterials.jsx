@@ -7,7 +7,8 @@ import {
   ArrowUpRight,
   X,
   Search,
-  Filter
+  Filter,
+  AlertTriangle
 } from 'lucide-react';
 
 export default function RawMaterials({ state, updateState, addToast }) {
@@ -187,9 +188,12 @@ export default function RawMaterials({ state, updateState, addToast }) {
               </div>
 
               {rm.stock <= rm.minStock && (
-                <div className={`mt-4 p-2.5 rounded-xl text-3xs font-extrabold flex items-center gap-1.5 uppercase ${isSelected ? 'bg-red-500 text-white' : 'bg-rose-50 text-rose-600'
+                <div className={`mt-4 p-2 rounded-lg text-2xs font-semibold flex items-center gap-2 ${isSelected
+                  ? 'bg-amber-100 text-amber-800'
+                  : 'bg-amber-50 text-amber-700'
                   }`}>
-                  ⚠️ Stock level below minimum threshold ({rm.minStock})
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Low stock: {rm.stock} of {rm.minStock} {rm.unit}</span>
                 </div>
               )}
             </div>

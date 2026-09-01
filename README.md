@@ -1,4 +1,4 @@
-# Sri Murugan Hallow Bricks & Concrete Products - Full-Stack Management System
+# Mukil Santhana Hallow Bricks & Concrete Products - Full-Stack Management System
 
 A production-grade, full-stack management, billing, and inventory tracking platform designed specifically for concrete manufacturing businesses. Built using a modern Java Spring Boot backend, REST APIs, MySQL transaction-based ledgers, and a responsive React client application.
 

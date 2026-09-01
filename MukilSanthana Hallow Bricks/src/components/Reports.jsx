@@ -462,9 +462,12 @@ export default function Reports({ state, addToast }) {
                       <td className="p-3 text-right font-medium text-slate-500">{p.minStock.toLocaleString()} pcs</td>
                       <td className="p-3 text-right font-extrabold text-slate-800">{p.stock.toLocaleString()} pcs</td>
                       <td className="p-3">
-                        <span className={`px-2 py-0.5 rounded-full text-3xs font-extrabold uppercase ${p.stock <= p.minStock ? 'bg-brand-accent text-brand-primary font-bold' : 'bg-brand-main text-brand-primary'
+                        <span className={`px-3 py-1 rounded-lg text-3xs font-bold uppercase tracking-widest inline-flex items-center gap-1.5 border ${p.stock <= p.minStock
+                          ? 'bg-gradient-to-r from-red-600 to-orange-600 text-white border-red-700 shadow-md shadow-red-500/20'
+                          : 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-emerald-700 shadow-md shadow-emerald-500/20'
                           }`}>
-                          {p.stock <= p.minStock ? 'Low Stock' : 'Good'}
+                          <span className={`w-1.5 h-1.5 rounded-full ${p.stock <= p.minStock ? 'bg-white' : 'bg-white'} animate-pulse`}></span>
+                          {p.stock <= p.minStock ? '⚠ Critical - Low Stock' : '✓ OK - In Stock'}
                         </span>
                       </td>
                     </tr>
@@ -477,9 +480,12 @@ export default function Reports({ state, addToast }) {
                       <td className="p-3 text-right font-medium text-slate-505">{rm.minStock.toLocaleString()} {rm.unit}</td>
                       <td className="p-3 text-right font-extrabold text-slate-805">{rm.stock.toLocaleString()} {rm.unit}</td>
                       <td className="p-3">
-                        <span className={`px-2 py-0.5 rounded-full text-3xs font-extrabold uppercase ${rm.stock <= rm.minStock ? 'bg-brand-accent text-brand-primary font-bold' : 'bg-brand-main text-brand-primary'
+                        <span className={`px-3 py-1 rounded-lg text-3xs font-bold uppercase tracking-widest inline-flex items-center gap-1.5 border ${rm.stock <= rm.minStock
+                          ? 'bg-gradient-to-r from-red-600 to-orange-600 text-white border-red-700 shadow-md shadow-red-500/20'
+                          : 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-emerald-700 shadow-md shadow-emerald-500/20'
                           }`}>
-                          {rm.stock <= rm.minStock ? 'Low Stock' : 'Good'}
+                          <span className={`w-1.5 h-1.5 rounded-full ${rm.stock <= rm.minStock ? 'bg-white' : 'bg-white'} animate-pulse`}></span>
+                          {rm.stock <= rm.minStock ? '⚠ Critical - Low Stock' : '✓ OK - In Stock'}
                         </span>
                       </td>
                     </tr>

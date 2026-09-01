@@ -72,28 +72,28 @@ export default function Products({ state, updateState, addToast }) {
     });
   };
 
-  // Status helper
+  // Status helper - Professional Industrial Badges
   const getStatusBadge = (stock, minStock) => {
     if (stock <= 0) {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-3xs font-extrabold tracking-wider bg-rose-100 text-rose-800 uppercase">
-          <XCircle className="w-3 h-3" />
-          <span>Out of Stock</span>
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-3xs font-bold tracking-widest bg-gradient-to-r from-red-600 to-red-700 text-white uppercase shadow-md shadow-red-500/20 border border-red-700">
+          <XCircle className="w-3.5 h-3.5" />
+          <span>CRITICAL - Out of Stock</span>
         </span>
       );
     }
     if (stock <= minStock) {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-3xs font-extrabold tracking-wider bg-amber-100 text-amber-800 uppercase">
-          <AlertTriangle className="w-3 h-3" />
-          <span>Low Stock</span>
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-3xs font-bold tracking-widest bg-gradient-to-r from-orange-600 to-orange-700 text-white uppercase shadow-md shadow-orange-500/20 border border-orange-700">
+          <AlertTriangle className="w-3.5 h-3.5" />
+          <span>WARNING - Low Stock</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-3xs font-extrabold tracking-wider bg-emerald-100 text-emerald-800 uppercase">
-        <CheckCircle className="w-3 h-3" />
-        <span>In Stock</span>
+      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-3xs font-bold tracking-widest bg-gradient-to-r from-emerald-600 to-teal-600 text-white uppercase shadow-md shadow-emerald-500/20 border border-emerald-700">
+        <CheckCircle className="w-3.5 h-3.5" />
+        <span>OK - In Stock</span>
       </span>
     );
   };
@@ -168,10 +168,14 @@ export default function Products({ state, updateState, addToast }) {
                     }`}>
                     {p.code}
                   </span>
-                  {!isSelected && getStatusBadge(p.stock, p.minStock)}
                 </div>
 
-                <h3 className="text-sm font-bold mt-3.5 leading-snug truncate">{p.name}</h3>
+                <div className="flex items-center gap-2 mt-3.5">
+                  <h3 className="text-sm font-bold leading-snug truncate">{p.name}</h3>
+                  {!isSelected && p.stock <= p.minStock && (
+                    <span className={`shrink-0 text-xl ${p.stock <= 0 ? '🔴' : '🟠'}`} title={p.stock <= 0 ? 'Out of stock' : 'Low stock'} />
+                  )}
+                </div>
 
                 <div className="mt-4 flex items-baseline justify-between">
                   <span className={`text-2xs ${isSelected ? 'text-indigo-200' : 'text-slate-400'}`}>Selling Price</span>
@@ -181,9 +185,18 @@ export default function Products({ state, updateState, addToast }) {
 
               <div className="mt-6 space-y-2">
                 <div className={`h-px w-full ${isSelected ? 'bg-indigo-500' : 'bg-slate-50'}`} />
-                <div className="flex items-end justify-between">
-                  <span className={`text-[10px] ${isSelected ? 'text-indigo-200' : 'text-slate-400'}`}>Current Stock</span>
-                  <span className="text-lg font-black">{p.stock.toLocaleString()} <span className="text-2xs font-semibold">pcs</span></span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`text-2xs font-semibold ${isSelected ? 'text-indigo-200' : 'text-slate-500'}`}>Stock Level</span>
+                  <span className={`text-sm font-bold ${isSelected
+                    ? 'text-white'
+                    : p.stock <= 0
+                      ? 'text-slate-600'
+                      : p.stock <= p.minStock
+                        ? 'text-slate-600'
+                        : 'text-emerald-600'
+                    }`}>
+                    {p.stock.toLocaleString()} pcs
+                  </span>
                 </div>
               </div>
             </div>

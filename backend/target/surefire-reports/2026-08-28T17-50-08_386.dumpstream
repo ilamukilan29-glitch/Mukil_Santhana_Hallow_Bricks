@@ -1,5 +1,0 @@
-# Created at 2026-08-28T17:50:08.763
-Boot Manifest-JAR contains absolute paths in classpath 'D:\HallowBricks\backend\target\test-classes'
-Hint: <argLine>-Djdk.net.URLClassPath.disableClassPathURLCheck=true</argLine>
-'other' has different root
-
