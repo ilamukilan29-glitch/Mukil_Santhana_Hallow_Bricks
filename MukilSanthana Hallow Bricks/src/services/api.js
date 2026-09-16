@@ -168,6 +168,10 @@ export const purchasesAPI = {
     const response = await API.post('/purchases', purchase);
     return response.data;
   },
+
+  clearAll: async () => {
+    await API.delete('/purchases');
+  },
 };
 
 // =====================================================
@@ -188,13 +192,14 @@ export const productionAPI = {
     return response.data;
   },
 
-  getRecipeEstimate: async (productCode, quantity) => {
+  getRecipeEstimate: async (productCode, mode, value) => {
     const response = await API.get(
       '/production/recipe-estimate',
       {
         params: {
           productCode,
-          quantity,
+          mode,
+          value,
         },
       }
     );
@@ -294,6 +299,11 @@ export const salesAPI = {
     const response = await API.post(
       `/sales/${id}/cancel`
     );
+    return response.data;
+  },
+
+  updatePaymentStatus: async (id, status) => {
+    const response = await API.patch(`/sales/${id}/payment-status`, { status });
     return response.data;
   },
 

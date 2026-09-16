@@ -11,7 +11,6 @@ import java.util.List;
 
 @Data
 public class PurchaseRequest {
-    @NotNull(message = "Supplier ID is required")
     private Long supplierId;
 
     @NotNull(message = "Purchase date is required")

@@ -13,6 +13,7 @@ public class RecipeCalculationResponse {
     private BigDecimal targetBlocks;
     private BigDecimal cementPacks;
     private BigDecimal expectedBlocks;
+    private BigDecimal cement;
     private BigDecimal stoneChips;
     private BigDecimal stoneDust;
     private String cementUnit;

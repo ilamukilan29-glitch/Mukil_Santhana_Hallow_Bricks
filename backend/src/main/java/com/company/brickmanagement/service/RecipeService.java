@@ -70,23 +70,11 @@ public class RecipeService {
         ProductionRecipe recipe = findActiveOrAny(productCode);
         if (!recipe.isActive())
             throw new IllegalArgumentException("Recipe is inactive for product " + productCode);
-        BigDecimal packs;
-        BigDecimal targetBlocks;
-        BigDecimal expectedBlocks;
-        if ("CEMENT_PACKS".equalsIgnoreCase(mode)) {
-            packs = value;
-            expectedBlocks = packs.multiply(recipe.getBlocksPerCementPack());
-            targetBlocks = expectedBlocks;
-        } else if ("TARGET_BLOCKS".equalsIgnoreCase(mode)) {
-            targetBlocks = value;
-            packs = targetBlocks.divide(recipe.getBlocksPerCementPack(), 12, RoundingMode.HALF_UP);
-            expectedBlocks = targetBlocks;
-        } else
-            throw new IllegalArgumentException("Mode must be TARGET_BLOCKS or CEMENT_PACKS");
+        RecipeCalculator.Calculation calculation = RecipeCalculator.calculate(recipe, mode, value);
         return new RecipeCalculationResponse(recipe.getProduct().getProductCode(), recipe.getProduct().getName(),
                 mode.toUpperCase(),
-                targetBlocks, packs, expectedBlocks,
-                packs.multiply(recipe.getStoneChipsPerPack()), packs.multiply(recipe.getStoneDustPerPack()),
+                calculation.targetBlocks(), calculation.cementPacks(), calculation.targetBlocks(),
+                calculation.cement(), calculation.chips(), calculation.dust(),
                 recipe.getCementUnit(), recipe.getStoneChipsUnit(), recipe.getStoneDustUnit());
     }
 

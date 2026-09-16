@@ -21,4 +21,16 @@ public class ExpenseCategoryService {
     public boolean isActiveCategory(String name) {
         return expenseCategoryRepo.existsByNameAndActiveTrue(name);
     }
+
+    public ExpenseCategory ensureActiveCategory(String name) {
+        String normalizedName = name == null ? "" : name.trim();
+        ExpenseCategory category = expenseCategoryRepo.findByNameIgnoreCase(normalizedName)
+                .orElseGet(() -> ExpenseCategory.builder()
+                        .name(normalizedName)
+                        .color("#64748b")
+                        .active(true)
+                        .build());
+        category.setActive(true);
+        return expenseCategoryRepo.save(category);
+    }
 }

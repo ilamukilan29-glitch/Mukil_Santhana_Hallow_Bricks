@@ -28,4 +28,6 @@ public class BillRequest {
     @NotNull(message = "Transport charge is required")
     @Min(value = 0, message = "Transport charge cannot be negative")
     private BigDecimal transportCharge;
+
+    private String status = "Paid";
 }

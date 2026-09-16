@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CustomChart } from './CustomChart';
+import { getExpenseCategoryColor } from '../utils/expenseColors';
 import {
   TrendingUp,
   Package,
@@ -98,15 +99,21 @@ export default function Dashboard({
 
   // Expenses Overview Data (grouping by categories)
   const getExpensesChartData = () => {
-    return expenseCategories.map(category => {
+    const categoryNames = [...new Map(
+      [...expenseCategories, ...expenses.map(expense => ({ name: expense.category }))]
+        .map(category => [String(category.name || '').trim().toLowerCase(), String(category.name || '').trim()])
+        .filter(([, name]) => name)
+    ).values()];
+
+    return categoryNames.map(categoryName => {
       const sum = expenses
-        .filter(e => e.category === category.name)
+        .filter(e => e.category === categoryName)
         .reduce((acc, curr) => acc + curr.amount, 0);
 
       return {
-        label: category.name.replace(' Bill', ''),
+        label: categoryName.replace(' Bill', ''),
         value: sum || 0,
-        color: category.color
+        color: getExpenseCategoryColor(categoryName)
       };
     }).filter(c => c.value > 0);
   };

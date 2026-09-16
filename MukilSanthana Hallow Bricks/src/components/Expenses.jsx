@@ -11,6 +11,7 @@ import {
   Filter
 } from 'lucide-react';
 import { CustomChart } from './CustomChart';
+import { getExpenseCategoryColor } from '../utils/expenseColors';
 
 export default function Expenses({ state, updateState, addToast }) {
   const { expenses, expenseCategories = [] } = state;
@@ -18,23 +19,25 @@ export default function Expenses({ state, updateState, addToast }) {
   const [filterCategory, setFilterCategory] = useState('All');
 
   const defaultExpenseCategories = [
-    { id: 'land-rent', name: 'Land Rent', color: '#1d4d5b' },
-    { id: 'electricity-bill', name: 'Electricity Bill', color: '#1d4d5b' },
-    { id: 'labour-salary', name: 'Labour Salary', color: '#1d4d5b' },
-    { id: 'tea-tips', name: 'Tea Tips', color: '#1d4d5b' }
+    { id: 'land-rent', name: 'Land Rent' },
+    { id: 'electricity-bill', name: 'Electricity Bill' },
+    { id: 'labour-salary', name: 'Labour Salary' },
+    { id: 'tea-tips', name: 'Tea Tips' }
   ];
-
   const normalizedExpenseCategories = [...new Map(
-    [...defaultExpenseCategories, ...expenseCategories].map(category => {
+    [...defaultExpenseCategories, ...expenseCategories, ...expenses.map(expense => ({ name: expense.category }))].map(category => {
       const name = String(category?.name || '').trim();
       if (!name) return null;
       return [name.toLowerCase(), {
         id: category?.id || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''),
         name,
-        color: category?.color || '#1d4d5b'
+        color: category?.color
       }];
     }).filter(Boolean))
-  ].map(([, value]) => value);
+  ].map(([, value], index) => ({
+    ...value,
+    color: getExpenseCategoryColor(value.name)
+  }));
 
   const allExpenseCategories = [...normalizedExpenseCategories, { id: 'custom-category', name: 'Custom' }];
 
@@ -111,7 +114,7 @@ export default function Expenses({ state, updateState, addToast }) {
   });
 
   // 4. SAVE EXPENSE ACTION
-  const handleSaveExpense = (e) => {
+  const handleSaveExpense = async (e) => {
     e.preventDefault();
 
     const finalCategory = expCategory === 'custom-category' ? customCategoryText.trim() : expCategory;
@@ -137,9 +140,11 @@ export default function Expenses({ state, updateState, addToast }) {
       description: expDesc || `${finalCategory} payment`
     };
 
-    updateState({
+    const saved = await updateState({
       expenses: [newExpense, ...expenses]
     });
+
+    if (!saved) return;
 
     // Reset Form
     setExpCategory('');
@@ -243,12 +248,12 @@ export default function Expenses({ state, updateState, addToast }) {
                 <h3 className="font-bold text-slate-805 text-sm mb-4">Category Totals Summary</h3>
                 <div className="divide-y divide-slate-50 text-xs">
                   {categoryBreakdown.map((cat, idx) => (
-                    <div key={idx} className="flex items-center justify-between py-3">
-                      <div className="flex items-center gap-2">
+                    <div key={cat.label} className="flex items-center justify-between gap-4 py-3">
+                      <div className="flex items-center gap-2 min-w-0">
                         <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: cat.color }} />
-                        <span className="text-slate-650 font-semibold">{cat.label}</span>
+                        <span className="text-slate-650 font-semibold truncate">{cat.label}</span>
                       </div>
-                      <span className="font-extrabold text-slate-800">
+                      <span className="font-extrabold text-slate-800 whitespace-nowrap">
                         {formatRupee(cat.value)}{' '}
                         <span className="text-[10px] text-slate-400 font-normal">
                           ({totalCategoryExpenses > 0 ? ((cat.value / totalCategoryExpenses) * 100).toFixed(0) : 0}%)
@@ -394,25 +399,32 @@ export default function Expenses({ state, updateState, addToast }) {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
+          <div className="overflow-x-auto rounded-xl border border-slate-100">
+            <table className="w-full min-w-[780px] table-fixed text-left border-collapse text-xs">
+              <colgroup>
+                <col className="w-[112px]" />
+                <col className="w-[132px]" />
+                <col className="w-[170px]" />
+                <col className="w-[140px]" />
+                <col />
+              </colgroup>
               <thead>
-                <tr className="border-b border-slate-100 text-slate-400 font-semibold uppercase tracking-wider">
-                  <th className="pb-3 font-semibold">Date</th>
-                  <th className="pb-3 font-semibold">Expense ID</th>
-                  <th className="pb-3 font-semibold">Category</th>
-                  <th className="pb-3 font-semibold text-right">Amount</th>
-                  <th className="pb-3 font-semibold">Description</th>
+                <tr className="border-b border-slate-100 bg-slate-50 text-slate-400 font-semibold uppercase tracking-wider">
+                  <th className="p-3 font-semibold">Date</th>
+                  <th className="p-3 font-semibold">Expense ID</th>
+                  <th className="p-3 font-semibold">Category</th>
+                  <th className="p-3 font-semibold text-right">Amount</th>
+                  <th className="p-3 font-semibold">Description</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
                 {filteredExpenses.map(exp => (
-                  <tr key={exp.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="py-3 text-slate-505 font-medium">{exp.date}</td>
-                    <td className="py-3 font-bold text-slate-800 font-mono">{exp.id}</td>
-                    <td className="py-3 font-semibold text-slate-700">{exp.category}</td>
-                    <td className="py-3 text-right font-extrabold text-rose-600">{formatRupee(exp.amount)}</td>
-                    <td className="py-3 text-slate-500 italic max-w-xs truncate">{exp.description}</td>
+                  <tr key={exp.id} className="hover:bg-slate-50/50 transition-colors align-top">
+                    <td className="p-3 text-slate-505 font-medium whitespace-nowrap">{exp.date}</td>
+                    <td className="p-3 font-bold text-slate-800 font-mono whitespace-nowrap">{exp.id}</td>
+                    <td className="p-3 font-semibold text-slate-700 break-words">{exp.category}</td>
+                    <td className="p-3 text-right font-extrabold text-rose-600 whitespace-nowrap">{formatRupee(exp.amount)}</td>
+                    <td className="p-3 text-slate-500 italic break-words">{exp.description}</td>
                   </tr>
                 ))}
                 {filteredExpenses.length === 0 && (

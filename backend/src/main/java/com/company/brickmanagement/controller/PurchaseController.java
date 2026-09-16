@@ -35,4 +35,10 @@ public class PurchaseController {
     public ResponseEntity<Purchase> createPurchase(@Valid @RequestBody PurchaseRequest request) {
         return ResponseEntity.ok(purchaseService.createPurchase(request));
     }
+
+    @DeleteMapping
+    public ResponseEntity<Void> clearPurchases() {
+        purchaseService.clearPurchases();
+        return ResponseEntity.noContent().build();
+    }
 }

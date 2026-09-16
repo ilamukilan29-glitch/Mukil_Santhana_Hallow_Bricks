@@ -23,7 +23,6 @@ com\company\brickmanagement\entity\RawMaterial$RawMaterialBuilder.class
 com\company\brickmanagement\dto\PurchaseItemRequest.class
 com\company\brickmanagement\entity\Customer.class
 com\company\brickmanagement\controller\SaleController.class
-com\company\brickmanagement\service\RecipeService.class
 com\company\brickmanagement\entity\ExpenseCategory$ExpenseCategoryBuilder.class
 com\company\brickmanagement\security\JwtAuthenticationFilter.class
 com\company\brickmanagement\entity\Supplier$SupplierBuilder.class
@@ -59,7 +58,6 @@ com\company\brickmanagement\entity\RawMaterialTransaction.class
 com\company\brickmanagement\dto\RecipeResponse.class
 com\company\brickmanagement\entity\Product.class
 com\company\brickmanagement\repository\CompanySettingsRepo.class
-com\company\brickmanagement\dto\RecipeCalculationResponse.class
 com\company\brickmanagement\entity\User$UserBuilder.class
 com\company\brickmanagement\dto\ProductionRequest.class
 com\company\brickmanagement\dto\PurchaseRequest.class

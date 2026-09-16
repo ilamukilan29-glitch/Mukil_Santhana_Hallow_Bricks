@@ -8,10 +8,11 @@ import {
   X,
   Search,
   Filter,
-  AlertTriangle
+  AlertTriangle,
+  Trash2
 } from 'lucide-react';
 
-export default function RawMaterials({ state, updateState, addToast }) {
+export default function RawMaterials({ state, updateState, addToast, clearPurchaseLogs }) {
   const { rawMaterials, rawMaterialHistory } = state;
   const [selectedMaterial, setSelectedMaterial] = useState(null); // Selected material code
   const [showPurchaseModal, setShowPurchaseModal] = useState(false);
@@ -37,6 +38,14 @@ export default function RawMaterials({ state, updateState, addToast }) {
   };
 
   const activeMaterial = rawMaterials.find(rm => rm.code === selectedMaterial);
+
+  const handleClearPurchaseLogs = async () => {
+    if (!window.confirm('Clear all raw-material purchase logs? Purchase records and their stock entries will be removed.')) {
+      return;
+    }
+    await clearPurchaseLogs();
+    setSelectedMaterial(null);
+  };
 
   // Helper to handle date filtering
   const filterTransactions = (history) => {
@@ -140,6 +149,14 @@ export default function RawMaterials({ state, updateState, addToast }) {
           <h1 className="text-2xl font-bold text-slate-800">Raw Materials</h1>
           <p className="text-sm text-slate-500 mt-1">Monitor, adjust, and log procurement of stone chips, dust, and cement.</p>
         </div>
+        <button
+          type="button"
+          onClick={handleClearPurchaseLogs}
+          className="px-3 py-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl flex items-center gap-2"
+        >
+          <Trash2 className="w-4 h-4" />
+          <span>Clear Purchase Log</span>
+        </button>
       </div>
 
       {/* Main Material Overview Cards */}

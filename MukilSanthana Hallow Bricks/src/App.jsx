@@ -130,12 +130,6 @@ function App() {
     return day && month && year ? `${day}-${month}-${year}` : value;
   };
 
-  const requiresRecipeForProduct = (productCode, category) => {
-    const code = String(productCode || '').trim();
-    const normalizedCategory = String(category || '').trim();
-    return code === 'SB-4' || code === 'SB-6' || code === 'SB-8' || normalizedCategory === 'SOLID BLOCKS';
-  };
-
   const toApiDate = (value) => {
     const [day, month, year] = String(value || '').split('-');
     return year && month && day ? `${year}-${month}-${day}` : value;
@@ -253,7 +247,13 @@ function App() {
         productCode: pr.productCode || pr.product?.productCode,
         productName: pr.productName || pr.product?.name,
         quantity: pr.quantity,
-        notes: pr.notes
+        notes: pr.notes,
+        usages: (pr.usages || []).map(usage => ({
+          materialCode: usage.materialCode,
+          materialName: usage.materialName,
+          quantity: Number(usage.quantity),
+          unit: usage.unit
+        }))
       }));
 
       const productionUsageHistory = prodHist.flatMap(pr =>
@@ -290,7 +290,8 @@ function App() {
         materialCode: item.materialCode,
         materialName: item.materialName,
         type: 'Purchase',
-        qty: item.quantity,
+        qty: Number(item.quantity),
+        rate: Number(item.rate || 0),
         unit: item.materialUnit,
         reference: `PUR-${purchase.id}`
       })));
@@ -336,6 +337,23 @@ function App() {
 
   // Sync state changes with Spring Boot REST endpoints
   const updateDbState = async (newFields) => {
+    const changedPaymentSale = newFields.sales?.find(sale => {
+      const previousSale = dbState.sales.find(existing => existing.id === sale.id);
+      return previousSale && previousSale.status !== sale.status
+        && (sale.status === 'Paid' || sale.status === 'Pending');
+    });
+    if (changedPaymentSale) {
+      try {
+        await salesAPI.updatePaymentStatus(changedPaymentSale.id, changedPaymentSale.status);
+        await loadData();
+        return true;
+      } catch (err) {
+        addToast(`API Error: ${err.response?.data?.message || 'Failed to update payment status.'}`, 'error');
+        await loadData();
+        return false;
+      }
+    }
+
     // 1. If it adds a sale
     if (newFields.sales && newFields.sales.length > dbState.sales.length) {
       const addedSale = newFields.sales[0];
@@ -350,7 +368,8 @@ function App() {
             quantity: Number(it.quantity),
             rate: Number(it.rate)
           })),
-          transportCharge: Number(addedSale.transportCharge)
+          transportCharge: Number(addedSale.transportCharge),
+          status: addedSale.status === 'Pending' ? 'Pending' : 'Paid'
         });
         addToast('Invoice saved successfully to database!', 'success');
         setDbState(prev => ({ ...prev, ...newFields }));
@@ -375,24 +394,24 @@ function App() {
           description: addedExp.description
         });
         addToast('Expense logged successfully!', 'success');
-        loadData();
-        return;
+        await loadData();
+        return true;
       } catch (err) {
-        addToast('API Error: Failed to save expense.', 'error');
-        return;
+        addToast(`API Error: ${err.response?.data?.message || 'Failed to save expense.'}`, 'error');
+        await loadData();
+        return false;
       }
     }
 
     // 3. If it adds a production run
     if (newFields.productionHistory && newFields.productionHistory.length > dbState.productionHistory.length) {
       const addedProd = newFields.productionHistory[0];
-      const sourceProduct = dbState.products.find(product => product.code === addedProd.productCode)
-        || (newFields.products || []).find(product => product.code === addedProd.productCode);
-
       try {
-        const estimate = requiresRecipeForProduct(addedProd.productCode, sourceProduct?.category)
-          ? await productionAPI.getRecipeEstimate(addedProd.productCode, addedProd.quantity)
-          : {};
+        const estimate = await productionAPI.getRecipeEstimate(
+          addedProd.productCode,
+          addedProd.calculationMode || 'TARGET_BLOCKS',
+          addedProd.calculationMode === 'CEMENT_PACKS' ? addedProd.cementPacks : addedProd.quantity
+        );
         const usagesList = Object.keys(estimate).map(k => ({ materialCode: k, quantity: estimate[k] }));
 
         await productionAPI.create({
@@ -489,7 +508,6 @@ function App() {
       if (addedPur.type === 'Purchase') {
         try {
           await purchasesAPI.create({
-            supplierId: addedPur.supplierId || 1,
             purchaseDate: toApiDate(addedPur.date),
             notes: addedPur.reference || 'Manual Purchase entry',
             items: [{
@@ -523,7 +541,7 @@ function App() {
       }
     }
 
-    // 8. If it cancels/voids a sale
+    // 9. If it cancels/voids a sale
     const voidSale = newFields.sales?.find(s => s.status === 'Void' && dbState.sales.find(os => os.id === s.id && os.status !== 'Void'));
     if (voidSale) {
       try {
@@ -539,6 +557,16 @@ function App() {
 
     // Default fallback
     setDbState(prev => ({ ...prev, ...newFields }));
+  };
+
+  const clearPurchaseLogs = async () => {
+    try {
+      await purchasesAPI.clearAll();
+      addToast('All raw-material purchase logs cleared.', 'success');
+      await loadData();
+    } catch (err) {
+      addToast(`API Error: ${err.response?.data?.message || 'Failed to clear purchase logs.'}`, 'error');
+    }
   };
 
   const addToast = (message, type = 'info') => {
@@ -918,6 +946,7 @@ function App() {
               state={dbState}
               updateState={updateDbState}
               addToast={addToast}
+              clearPurchaseLogs={clearPurchaseLogs}
             />
           )}
           {activeTab === 'Products' && (

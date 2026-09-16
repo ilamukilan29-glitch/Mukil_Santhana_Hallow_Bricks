@@ -26,19 +26,6 @@ public class ProductionService {
 
         private final ProductionRecipeRepo productionRecipeRepo;
 
-        private boolean requiresRecipe(Product product) {
-                if (product == null || product.getCategory() == null) {
-                        return false;
-                }
-                String category = product.getCategory().trim();
-                if ("SOLID BLOCKS".equalsIgnoreCase(category)) {
-                        return true;
-                }
-                return product.getProductCode() != null
-                                && (product.getProductCode().startsWith("SB-")
-                                                || product.getProductCode().startsWith("SB"));
-        }
-
         public ProductionService(ProductionRepo productionRepo, ProductRepo productRepo,
                         RawMaterialRepo rawMaterialRepo, RawMaterialTransactionRepo materialTransactionRepo,
                         ProductStockTransactionRepo productStockTransactionRepo, ProductRecipeLineRepo recipeLineRepo,
@@ -65,10 +52,10 @@ public class ProductionService {
 
         // Returns recipe requirements from the database for the selected quantity.
         @Transactional(readOnly = true)
-        public Map<String, BigDecimal> getRecipeEstimate(String productCode, Integer quantity) {
+        public Map<String, BigDecimal> getRecipeEstimate(String productCode, String mode, BigDecimal value) {
                 Map<String, BigDecimal> estimate = new HashMap<>();
                 Product product = productRepo.findByProductCode(productCode).orElse(null);
-                if (product == null || !requiresRecipe(product)) {
+                if (product == null) {
                         return estimate;
                 }
 
@@ -80,11 +67,10 @@ public class ProductionService {
                         return estimate;
                 }
 
-                BigDecimal packs = BigDecimal.valueOf(quantity).divide(recipe.getBlocksPerCementPack(), 12,
-                                java.math.RoundingMode.HALF_UP);
-                estimate.put("cement", packs.multiply(recipe.getCementQuantityPerPack()));
-                estimate.put("chips", packs.multiply(recipe.getStoneChipsPerPack()));
-                estimate.put("dust", packs.multiply(recipe.getStoneDustPerPack()));
+                RecipeCalculator.Calculation calculation = RecipeCalculator.calculate(recipe, mode, value);
+                estimate.put("cement", calculation.cement());
+                estimate.put("chips", calculation.chips());
+                estimate.put("dust", calculation.dust());
                 return estimate;
         }
 
@@ -118,15 +104,12 @@ public class ProductionService {
                                 .notes(request.getNotes())
                                 .build();
 
-                Production savedProd = productionRepo.save(production);
+                Production savedProd = production;
                 savedProd.setQuantity(request.getQuantity());
 
-                boolean recipeRequired = requiresRecipe(product);
-                ProductionRecipe recipeMaster = recipeRequired
-                                ? productionRecipeRepo.findByProductProductCode(product.getProductCode())
-                                                .filter(ProductionRecipe::isActive)
-                                                .orElse(null)
-                                : null;
+                ProductionRecipe recipeMaster = productionRecipeRepo.findByProductProductCode(product.getProductCode())
+                                .filter(ProductionRecipe::isActive).orElse(null);
+                boolean recipeRequired = recipeMaster != null;
 
                 if (recipeRequired && recipeMaster == null) {
                         throw new IllegalArgumentException(
@@ -134,9 +117,12 @@ public class ProductionService {
                 }
 
                 if (recipeMaster != null) {
-                        BigDecimal outputQuantity = "CEMENT_PACKS".equalsIgnoreCase(request.getCalculationMode())
-                                        ? recipeMaster.getBlocksPerCementPack().multiply(request.getCementPacks())
+                        BigDecimal input = "CEMENT_PACKS".equalsIgnoreCase(request.getCalculationMode())
+                                        ? request.getCementPacks()
                                         : BigDecimal.valueOf(request.getQuantity());
+                        RecipeCalculator.Calculation calculation = RecipeCalculator.calculate(recipeMaster,
+                                        request.getCalculationMode(), input);
+                        BigDecimal outputQuantity = calculation.targetBlocks();
                         int confirmedQuantity;
                         try {
                                 confirmedQuantity = outputQuantity.setScale(0, java.math.RoundingMode.UNNECESSARY)
@@ -145,19 +131,18 @@ public class ProductionService {
                                 throw new IllegalArgumentException(
                                                 "Cement packs must produce a whole number of blocks");
                         }
-                        BigDecimal packs = "CEMENT_PACKS".equalsIgnoreCase(request.getCalculationMode())
-                                        ? request.getCementPacks()
-                                        : outputQuantity.divide(recipeMaster.getBlocksPerCementPack(), 12,
-                                                        java.math.RoundingMode.HALF_UP);
                         Map<String, BigDecimal> recipe = Map.of(
-                                        "cement", packs.multiply(recipeMaster.getCementQuantityPerPack()),
-                                        "chips", packs.multiply(recipeMaster.getStoneChipsPerPack()),
-                                        "dust", packs.multiply(recipeMaster.getStoneDustPerPack()));
+                                        "cement", calculation.cement(),
+                                        "chips", calculation.chips(),
+                                        "dust", calculation.dust());
                         savedProd.setQuantity(confirmedQuantity);
 
                         for (Map.Entry<String, BigDecimal> recipeEntry : recipe.entrySet()) {
                                 String materialCode = recipeEntry.getKey();
                                 BigDecimal usageQuantity = recipeEntry.getValue();
+                                if (usageQuantity.compareTo(BigDecimal.ZERO) <= 0) {
+                                        continue;
+                                }
                                 RawMaterial material = rawMaterialRepo.findByCode(materialCode)
                                                 .orElseThrow(() -> new ResourceNotFoundException(
                                                                 "Raw material not found with code: " + materialCode));
@@ -189,6 +174,8 @@ public class ProductionService {
                                                 .build());
                         }
                 }
+
+                savedProd = productionRepo.save(savedProd);
 
                 productStockTransactionRepo.save(ProductStockTransaction.builder()
                                 .product(product)

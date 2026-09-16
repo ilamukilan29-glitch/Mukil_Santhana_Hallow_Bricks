@@ -29,8 +29,9 @@ public class ProductionController {
     @GetMapping("/recipe-estimate")
     public ResponseEntity<Map<String, BigDecimal>> getRecipeEstimate(
             @RequestParam String productCode,
-            @RequestParam Integer quantity) {
-        return ResponseEntity.ok(productionService.getRecipeEstimate(productCode, quantity));
+            @RequestParam(defaultValue = "TARGET_BLOCKS") String mode,
+            @RequestParam BigDecimal value) {
+        return ResponseEntity.ok(productionService.getRecipeEstimate(productCode, mode, value));
     }
 
     @GetMapping("/recipes")

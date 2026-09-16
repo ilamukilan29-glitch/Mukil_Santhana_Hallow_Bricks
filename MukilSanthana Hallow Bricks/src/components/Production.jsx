@@ -55,21 +55,16 @@ export default function Production({ state, updateState, addToast }) {
   // 1. CALCULATE RECIPE REQUIREMENT PREVIEW
   const selectedProduct = products.find(product => product.code === prodProductCode);
   const selectedMasterRecipe = recipes.find(recipe => recipe.productCode === prodProductCode);
-  const solidBlockCodes = ['SB-4', 'SB-6', 'SB-8'];
-  const requiresRecipeForThisProduct = (product) => {
-    if (!product) return false;
-    const category = String(product.category || '').trim();
-    if (solidBlockCodes.includes(product.code) || category === 'SOLID BLOCKS') return true;
-    return false;
-  };
   const producibleProducts = products.filter(product => {
-    return requiresRecipeForThisProduct(product)
-      ? recipes.some(recipe => recipe.productCode === product.code && recipe.active)
-      : true;
+    return recipes.some(recipe => recipe.productCode === product.code && recipe.active) ||
+      !recipes.some(recipe => recipe.productCode === product.code);
   });
-  const selectedRecipe = recipeLines.filter(line => line.productCode === prodProductCode)
-    .reduce((recipe, line) => ({ ...recipe, [line.materialCode]: line.quantityPerUnit }), null);
-  const requiresRecipeBasedProduction = requiresRecipeForThisProduct(selectedProduct) || !!selectedMasterRecipe || !!selectedRecipe;
+  const selectedRecipe = selectedMasterRecipe ? {
+    cement: Number(selectedMasterRecipe.cementQuantityPerPack || 0),
+    chips: Number(selectedMasterRecipe.stoneChipsPerPack || 0),
+    dust: Number(selectedMasterRecipe.stoneDustPerPack || 0)
+  } : null;
+  const requiresRecipeBasedProduction = !!selectedMasterRecipe || !!selectedRecipe;
   const inputQuantity = Number(prodQty) || 0;
   const quantityNum = calculationMode === 'CEMENT_PACKS' && selectedMasterRecipe
     ? inputQuantity * Number(selectedMasterRecipe?.blocksPerCementPack || 0)
@@ -80,7 +75,7 @@ export default function Production({ state, updateState, addToast }) {
   const recipeRequirements = selectedRecipe
     ? Object.entries(selectedRecipe).map(([materialCode, quantityPerUnit]) => {
       const material = rawMaterials.find(item => item.code === materialCode);
-      const required = quantityPerUnit * quantityNum;
+      const required = quantityPerUnit * requiredPacks;
       return { materialCode, material, required, hasEnough: (material?.stock || 0) >= required };
     })
     : [];
@@ -160,7 +155,8 @@ export default function Production({ state, updateState, addToast }) {
     // Consumption amounts
     // Recipe-based products require material validation; other products can be recorded without recipe consumption.
     if (recipe && !hasEnoughStock) {
-      addToast('Insufficient raw-material stock for this production quantity.', 'error');
+      const shortage = recipeRequirements.find(item => !item.hasEnough);
+      addToast(`Insufficient ${shortage.material?.name || shortage.materialCode}. Required: ${shortage.required.toFixed(3)} ${shortage.material?.unit || 'units'}, Available: ${(shortage.material?.stock || 0).toFixed(3)}.`, 'error');
       return;
     }
 

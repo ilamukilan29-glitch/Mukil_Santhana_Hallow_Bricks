@@ -28,14 +28,13 @@ public class ExpenseController {
 
     @PostMapping
     public ResponseEntity<Expense> createExpense(@Valid @RequestBody ExpenseRequest request) {
-        if (!expenseCategoryService.isActiveCategory(request.getCategory())) {
-            throw new IllegalArgumentException("Select a valid expense category.");
-        }
+        String category = request.getCategory().trim();
+        expenseCategoryService.ensureActiveCategory(category);
         String expenseId = "EXP-" + Math.floor(1000 + Math.random() * 9000);
         Expense expense = Expense.builder()
                 .id(expenseId)
                 .date(request.getDate())
-                .category(request.getCategory())
+                .category(category)
                 .amount(request.getAmount())
                 .description(request.getDescription())
                 .build();

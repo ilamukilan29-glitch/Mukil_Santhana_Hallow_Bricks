@@ -9,7 +9,7 @@ services:
       MYSQL_USER: hallowbricks
       MYSQL_PASSWORD: hallowbricks
     ports:
-      - "3306:3306"
+      - "3307:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
@@ -29,6 +29,7 @@ services:
       - DB_USERNAME=hallowbricks
       - DB_PASSWORD=hallowbricks
       - JWT_SECRET=407f342f1cf59f518aa0837b2d56a296e857431e569941a31dc173e34b150cb8
+      - SERVER_PORT=8080
     depends_on:
       db:
         condition: service_healthy

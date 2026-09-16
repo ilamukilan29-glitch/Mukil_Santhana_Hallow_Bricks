@@ -22,6 +22,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/sales")
@@ -53,6 +54,12 @@ public class SaleController {
     @PostMapping("/{id}/cancel")
     public ResponseEntity<Sale> cancelSale(@PathVariable String id) {
         return ResponseEntity.ok(saleService.cancelSale(id));
+    }
+
+    @PatchMapping("/{id}/payment-status")
+    public ResponseEntity<SaleResponse> updatePaymentStatus(@PathVariable String id,
+            @RequestBody Map<String, String> request) {
+        return ResponseEntity.ok(SaleResponse.from(saleService.updatePaymentStatus(id, request.get("status"))));
     }
 
     @GetMapping("/{id}/pdf")

@@ -45,9 +45,11 @@ public class PurchaseService {
 
     @Transactional
     public Purchase createPurchase(PurchaseRequest request) {
-        Supplier supplier = supplierRepo.findById(request.getSupplierId())
-                .orElseThrow(
-                        () -> new ResourceNotFoundException("Supplier not found with id: " + request.getSupplierId()));
+        Supplier supplier = request.getSupplierId() == null
+                ? null
+                : supplierRepo.findById(request.getSupplierId())
+                        .orElseThrow(() -> new ResourceNotFoundException(
+                                "Supplier not found with id: " + request.getSupplierId()));
 
         Purchase purchase = Purchase.builder()
                 .supplier(supplier)
@@ -86,10 +88,17 @@ public class PurchaseService {
                     .quantity(item.getQuantity())
                     .reference("PUR-" + savedPurchase.getId())
                     .date(savedPurchase.getPurchaseDate())
-                    .notes("Procured " + item.getQuantity() + " " + material.getUnit() + " from " + supplier.getName())
+                    .notes("Procured " + item.getQuantity() + " " + material.getUnit()
+                            + (supplier == null ? "" : " from " + supplier.getName()))
                     .build());
         }
 
         return savedPurchase;
+    }
+
+    @Transactional
+    public void clearPurchases() {
+        materialTransactionRepo.deleteByTransactionType("PURCHASE");
+        purchaseRepo.deleteAll();
     }
 }

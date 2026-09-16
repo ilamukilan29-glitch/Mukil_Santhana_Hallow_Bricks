@@ -158,6 +158,12 @@ export default function Sales({ state, updateState, addToast, initialInvoiceId }
     }
   };
 
+  const handlePaymentStatus = (invoiceId, status) => {
+    const updatedSales = sales.map(sale => sale.id === invoiceId ? { ...sale, status } : sale);
+    updateState({ sales: updatedSales });
+    addToast(`Invoice marked as ${status.toLowerCase()}.`, 'success');
+  };
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
@@ -332,6 +338,18 @@ export default function Sales({ state, updateState, addToast, initialInvoiceId }
                   <MessageSquare className="w-3.5 h-3.5" />
                   <span>WhatsApp</span>
                 </button>
+                {selectedSale.status !== 'Void' && selectedSale.status !== 'Cancelled' && (
+                  <button
+                    onClick={() => handlePaymentStatus(selectedSale.id, selectedSale.status === 'Paid' ? 'Pending' : 'Paid')}
+                    className={`px-3 py-1.5 text-xs font-bold rounded-lg flex items-center gap-1 transition-all ${selectedSale.status === 'Paid'
+                      ? 'bg-amber-50 hover:bg-amber-100 text-amber-700'
+                      : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'
+                      }`}
+                  >
+                    <DollarSign className="w-3.5 h-3.5" />
+                    <span>Mark as {selectedSale.status === 'Paid' ? 'Pending' : 'Paid'}</span>
+                  </button>
+                )}
                 {selectedSale.status !== 'Void' && selectedSale.status !== 'Cancelled' && (
                   <button
                     onClick={() => handleVoidInvoice(selectedSale.id)}

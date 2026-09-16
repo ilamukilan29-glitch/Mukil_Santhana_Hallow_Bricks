@@ -7,6 +7,10 @@ import java.util.List;
 
 public interface RawMaterialTransactionRepo extends JpaRepository<RawMaterialTransaction, Long> {
     List<RawMaterialTransaction> findByMaterialId(Long materialId);
+
     List<RawMaterialTransaction> findByMaterialIdAndDateBetween(Long materialId, LocalDate start, LocalDate end);
+
     List<RawMaterialTransaction> findByDateBetween(LocalDate start, LocalDate end);
+
+    void deleteByTransactionType(String transactionType);
 }

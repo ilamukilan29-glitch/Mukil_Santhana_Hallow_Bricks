@@ -60,6 +60,7 @@ export default function Billing({
   const [transportCharge, setTransportCharge] = useState(
     settings.defaultTransportCharge || 0
   );
+  const [paymentStatus, setPaymentStatus] = useState('Paid');
 
   // =========================================================
   // Preview State
@@ -344,7 +345,7 @@ export default function Billing({
 
       grandTotal,
 
-      status: 'Paid'
+      status: paymentStatus
     };
 
     // =======================================================
@@ -505,6 +506,7 @@ export default function Billing({
     setTransportCharge(
       settings.defaultTransportCharge || 0
     );
+    setPaymentStatus('Paid');
 
     // =======================================================
     // Toast
@@ -565,6 +567,20 @@ export default function Billing({
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+              {/* Invoice Date */}
+              <div>
+                <label className="block text-2xs font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  Invoice Date
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={billDate}
+                  onChange={(e) => setBillDate(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-bold"
+                />
+              </div>
 
               {/* Customer Name */}
               <div>
@@ -923,6 +939,18 @@ export default function Billing({
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider pb-2 border-b border-slate-100">
               Payment Summary
             </h3>
+
+            <label className="block text-2xs font-bold text-slate-400 uppercase tracking-wider">
+              Invoice Payment Status
+              <select
+                value={paymentStatus}
+                onChange={(e) => setPaymentStatus(e.target.value)}
+                className="mt-1.5 w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#15566D]/20 focus:border-[#15566D]"
+              >
+                <option value="Paid">Paid</option>
+                <option value="Pending">Pending</option>
+              </select>
+            </label>
 
             <div className="space-y-2 text-xs font-medium text-slate-600">
 

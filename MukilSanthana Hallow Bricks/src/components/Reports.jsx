@@ -69,6 +69,15 @@ export default function Reports({ state, addToast }) {
   const getFilteredProd = () => productionHistory.filter(p => isDateInPeriod(p.date));
   const getFilteredExp = () => expenses.filter(e => isDateInPeriod(e.date));
 
+  const getStockStatus = (stock, minimum) => {
+    const current = Number(stock || 0);
+    const threshold = Number(minimum || 0);
+    if (current <= 0) return { label: 'Critical', className: 'bg-rose-50 text-rose-700 border-rose-200' };
+    if (current <= threshold) return { label: 'Low', className: 'bg-amber-50 text-amber-700 border-amber-200' };
+    if (current <= threshold * 2) return { label: 'Watch', className: 'bg-sky-50 text-sky-700 border-sky-200' };
+    return { label: 'Healthy', className: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+  };
+
   const getExportData = () => {
     if (reportType === 'Sales') {
       return {
@@ -102,8 +111,8 @@ export default function Reports({ state, addToast }) {
       return {
         headers: ['Item Name', 'Type', 'Minimum Threshold', 'Current Available Stock', 'Status'],
         rows: [
-          ...products.map(product => [product.name, `Product (${product.code})`, product.minStock, product.stock, product.stock <= product.minStock ? 'Low Stock' : 'Good']),
-          ...rawMaterials.map(material => [material.name, `Raw Material (${material.code})`, material.minStock, material.stock, material.stock <= material.minStock ? 'Low Stock' : 'Good'])
+          ...products.map(product => [product.name, `Product (${product.code})`, product.minStock, product.stock, getStockStatus(product.stock, product.minStock).label]),
+          ...rawMaterials.map(material => [material.name, `Raw Material (${material.code})`, material.minStock, material.stock, getStockStatus(material.stock, material.minStock).label])
         ]
       };
     }
@@ -297,6 +306,14 @@ export default function Reports({ state, addToast }) {
         let totalCementUsed = 0;
 
         rProdItems.forEach(p => {
+          if (p.usages?.length) {
+            p.usages.forEach(usage => {
+              if (usage.materialCode === 'chips') totalChipsUsed += Number(usage.quantity || 0);
+              if (usage.materialCode === 'dust') totalDustUsed += Number(usage.quantity || 0);
+              if (usage.materialCode === 'cement') totalCementUsed += Number(usage.quantity || 0);
+            });
+            return;
+          }
           const rec = recipeLines
             .filter(line => line.productCode === p.productCode)
             .reduce((recipe, line) => ({ ...recipe, [line.materialCode]: line.quantityPerUnit }), null);
@@ -455,41 +472,37 @@ export default function Reports({ state, addToast }) {
                 </thead>
                 <tbody className="divide-y divide-slate-50">
                   {/* Products */}
-                  {products.map(p => (
-                    <tr key={p.code}>
+                  {products.map(p => {
+                    const stockStatus = getStockStatus(p.stock, p.minStock);
+                    return <tr key={p.code}>
                       <td className="p-3 font-semibold text-slate-700">{p.name}</td>
                       <td className="p-3 text-slate-400">Product ({p.code})</td>
                       <td className="p-3 text-right font-medium text-slate-500">{p.minStock.toLocaleString()} pcs</td>
                       <td className="p-3 text-right font-extrabold text-slate-800">{p.stock.toLocaleString()} pcs</td>
                       <td className="p-3">
-                        <span className={`px-3 py-1 rounded-lg text-3xs font-bold uppercase tracking-widest inline-flex items-center gap-1.5 border ${p.stock <= p.minStock
-                          ? 'bg-gradient-to-r from-red-600 to-orange-600 text-white border-red-700 shadow-md shadow-red-500/20'
-                          : 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-emerald-700 shadow-md shadow-emerald-500/20'
-                          }`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${p.stock <= p.minStock ? 'bg-white' : 'bg-white'} animate-pulse`}></span>
-                          {p.stock <= p.minStock ? '⚠ Critical - Low Stock' : '✓ OK - In Stock'}
+                        <span className={`px-3 py-1 rounded-lg text-3xs font-bold uppercase tracking-widest inline-flex items-center gap-1.5 border ${stockStatus.className}`}>
+                          <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
+                          {stockStatus.label}
                         </span>
                       </td>
-                    </tr>
-                  ))}
+                    </tr>;
+                  })}
                   {/* Raw materials */}
-                  {rawMaterials.map(rm => (
-                    <tr key={rm.code}>
+                  {rawMaterials.map(rm => {
+                    const stockStatus = getStockStatus(rm.stock, rm.minStock);
+                    return <tr key={rm.code}>
                       <td className="p-3 font-semibold text-slate-750">{rm.name}</td>
                       <td className="p-3 text-slate-400">Raw Material ({rm.code})</td>
                       <td className="p-3 text-right font-medium text-slate-505">{rm.minStock.toLocaleString()} {rm.unit}</td>
                       <td className="p-3 text-right font-extrabold text-slate-805">{rm.stock.toLocaleString()} {rm.unit}</td>
                       <td className="p-3">
-                        <span className={`px-3 py-1 rounded-lg text-3xs font-bold uppercase tracking-widest inline-flex items-center gap-1.5 border ${rm.stock <= rm.minStock
-                          ? 'bg-gradient-to-r from-red-600 to-orange-600 text-white border-red-700 shadow-md shadow-red-500/20'
-                          : 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white border-emerald-700 shadow-md shadow-emerald-500/20'
-                          }`}>
-                          <span className={`w-1.5 h-1.5 rounded-full ${rm.stock <= rm.minStock ? 'bg-white' : 'bg-white'} animate-pulse`}></span>
-                          {rm.stock <= rm.minStock ? '⚠ Critical - Low Stock' : '✓ OK - In Stock'}
+                        <span className={`px-3 py-1 rounded-lg text-3xs font-bold uppercase tracking-widest inline-flex items-center gap-1.5 border ${stockStatus.className}`}>
+                          <span className="w-1.5 h-1.5 rounded-full bg-current"></span>
+                          {stockStatus.label}
                         </span>
                       </td>
-                    </tr>
-                  ))}
+                    </tr>;
+                  })}
                 </tbody>
               </table>
             </div>

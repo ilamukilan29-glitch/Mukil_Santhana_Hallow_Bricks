@@ -58,6 +58,7 @@ public class SaleService {
 
     @Transactional
     public Sale createSale(BillRequest request) {
+        String paymentStatus = "Pending".equalsIgnoreCase(request.getStatus()) ? "Pending" : "Paid";
         // Generate next invoice ID
         long count = saleRepo.count();
         String invoiceNo = String.format("INV-%06d", count + 126);
@@ -71,7 +72,7 @@ public class SaleService {
                 .subtotal(BigDecimal.ZERO)
                 .transportCharge(request.getTransportCharge())
                 .grandTotal(BigDecimal.ZERO)
-                .status("Paid")
+                .status(paymentStatus)
                 .build();
 
         BigDecimal subtotal = BigDecimal.ZERO;
@@ -159,5 +160,18 @@ public class SaleService {
         }
 
         return savedSale;
+    }
+
+    @Transactional
+    public Sale updatePaymentStatus(String id, String status) {
+        Sale sale = getSaleById(id);
+        if ("Void".equalsIgnoreCase(sale.getStatus()) || "Cancelled".equalsIgnoreCase(sale.getStatus())) {
+            throw new IllegalArgumentException("A voided invoice cannot change payment status.");
+        }
+        if (!"Paid".equalsIgnoreCase(status) && !"Pending".equalsIgnoreCase(status)) {
+            throw new IllegalArgumentException("Payment status must be Paid or Pending.");
+        }
+        sale.setStatus(status.substring(0, 1).toUpperCase() + status.substring(1).toLowerCase());
+        return saleRepo.save(sale);
     }
 }
